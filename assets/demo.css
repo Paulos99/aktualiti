@@ -143,3 +143,9 @@ html.dm-lock,html.dm-lock body{overflow:hidden}
 .dm form.cf input{width:100%;height:50px;margin-top:6px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:500 18px Onest;padding:0 14px;-webkit-appearance:none;appearance:none;min-width:0}
 .dm form.cf input[type=date],.dm form.cf input[type=time]{display:block}
 @media (max-width:860px){.dm form.cf{padding:0}}
+
+@media (max-width:960px){
+ .dm-toast{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 32px);padding:9px 16px;border-radius:8px;font:700 15px Onest;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .dm-cab,.dm-site{padding-bottom:64px}
+}
+@media (min-width:961px){.dm-toast{left:auto;right:28px;transform:translate(0,20px)}.dm-toast.on{transform:none}}
