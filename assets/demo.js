@@ -52,6 +52,15 @@
   {id:'promo',name:'Акции',biz:'Кафе «Тмин»',intro:'Включите готовую акцию или создайте новую. Баннер на сайте появится и пропадёт сразу.'},
   {id:'afisha',name:'Афиша и мероприятия',biz:'Бар «Север»',intro:'Добавьте вечер или отмените существующий. Афиша на сайте перестроится сама.'},
   {id:'sched',name:'Расписание и запись',biz:'Студия «Лён»',intro:'Закройте время или поставьте мастеру выходной. Свободные окна на сайте обновятся сразу.'}];
+ var editing=null;
+ function iso2ru(iso){var p=iso.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+ function eb(kind,id){return '<button type="button" class="tb te" data-act="edit" data-kind="'+kind+'" data-id="'+id+'" data-k="ed:'+kind+id+'">Изменить</button>';}
+ function ef(kind,id,fields){return '<form class="ef" data-edit="'+kind+'" data-id="'+id+'" novalidate>'+fields+'<p class="err" role="alert"></p><div class="ea"><button class="pb" type="submit">Сохранить</button><button type="button" class="tb" data-act="edit-cancel" data-k="ed:'+kind+id+'">Отмена</button></div></form>';}
+ function fl(label,input){return '<label>'+label+input+'</label>';}
+ function ti(name,val){return '<input type="text" maxlength="60" name="'+name+'" value="'+esc(val)+'">';}
+ function ni(name,val,max){return '<input type="number" inputmode="numeric" min="0" max="'+max+'" name="'+name+'" value="'+(val===null?'':val)+'">';}
+ function di(name,iso){return '<input type="text" inputmode="numeric" maxlength="10" placeholder="дд.мм.гггг" autocomplete="off" name="'+name+'" value="'+iso2ru(iso)+'" data-date>';}
+ function isEd(kind,id){return editing&&editing.kind===kind&&editing.id===id;}
  function mod(id){for(var i=0;i<M.length;i++)if(M[i].id===id)return M[i];}
  function byId(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];}
 
@@ -62,13 +71,21 @@
     +'<label class="fld"><input type="number" inputmode="numeric" min="0" max="99999" value="'+(d.p===null?'':d.p)+'" data-in="dish-p" data-id="'+d.id+'" data-k="dishp:'+d.id+'" aria-label="Цена, '+esc(d.n)+'"><i>₽</i></label>'
     +sw('dish-off',d.id,d.off,'Стоп‑лист','dish:'+d.id)+'</div>';});
   return s+'</div>';}
+ function cabMenu(){var s='<div class="cl">';D.dishes.forEach(function(d){
+  if(isEd('dish',d.id)){s+='<div class="cr ed">'+ef('dish',d.id,fl('Название блюда',ti('n',d.n))+'<div class="two">'+fl('Цена, ₽',ni('p',d.p,99999))+fl('Раздел','<select name="cat">'+['Супы','Горячее','Десерты'].map(function(c){return '<option'+(c===d.cat?' selected':'')+'>'+c+'</option>';}).join('')+'</select>')+'</div>')+'</div>';return;}
+  s+='<div class="cr'+(d.off?' is-off':'')+'"><div class="cn"><b>'+esc(d.n)+'</b><span>'+d.cat+(d.off?' · в стоп‑листе':'')+'</span></div>'
+   +'<label class="fld"><input type="number" inputmode="numeric" min="0" max="99999" value="'+(d.p===null?'':d.p)+'" data-in="dish-p" data-id="'+d.id+'" data-k="dishp:'+d.id+'" aria-label="Цена, '+esc(d.n)+'"><i>₽</i></label>'
+   +sw('dish-off',d.id,d.off,'Стоп‑лист','dish:'+d.id)+eb('dish',d.id)+'</div>';});
+  return s+'</div>';}
  function cabPrice(){var s='<div class="cl">';D.services.forEach(function(v){
+  if(isEd('svc',v.id)){s+='<div class="cr ed">'+ef('svc',v.id,fl('Название услуги',ti('n',v.n))+'<div class="two">'+fl('Цена, ₽',ni('p',v.p,99999))+fl('Время, мин',ni('t',v.t,600))+'</div>')+'</div>';return;}
    s+='<div class="cr"><div class="cn"><b>'+esc(v.n)+'</b></div>'
     +'<label class="fld"><input type="number" inputmode="numeric" min="0" max="99999" value="'+(v.p===null?'':v.p)+'" data-in="svc-p" data-id="'+v.id+'" data-k="svcp:'+v.id+'" aria-label="Цена, '+esc(v.n)+'"><i>₽</i></label>'
-    +'<label class="fld"><input type="number" inputmode="numeric" min="5" max="600" value="'+(v.t===null?'':v.t)+'" data-in="svc-t" data-id="'+v.id+'" data-k="svct:'+v.id+'" aria-label="Время, минут, '+esc(v.n)+'"><i>мин</i></label></div>';});
+    +'<label class="fld"><input type="number" inputmode="numeric" min="5" max="600" value="'+(v.t===null?'':v.t)+'" data-in="svc-t" data-id="'+v.id+'" data-k="svct:'+v.id+'" aria-label="Время, минут, '+esc(v.n)+'"><i>мин</i></label>'+eb('svc',v.id)+'</div>';});
   return s+'</div>';}
  function cabPromo(){var s='<div class="cl">';D.promos.forEach(function(p){
-   s+='<div class="cr"><div class="cn"><b>'+esc(p.t)+'</b><span>'+range(p.a,p.b)+'</span></div>'+sw('promo-on',p.id,p.on,'На сайте','promo:'+p.id)+'</div>';});
+   if(isEd('promo',p.id)){s+='<div class="cr ed">'+ef('promo',p.id,fl('Название акции',ti('t',p.t))+'<div class="two">'+fl('С',di('a',p.a))+fl('По',di('b',p.b))+'</div>')+'</div>';return;}
+  s+='<div class="cr"><div class="cn"><b>'+esc(p.t)+'</b><span>'+range(p.a,p.b)+'</span></div>'+sw('promo-on',p.id,p.on,'На сайте','promo:'+p.id)+eb('promo',p.id)+'</div>';});
   s+='</div><form class="cf" data-form="promo" novalidate><h3>Новая акция</h3>'
    +'<label>Название<input type="text" name="t" maxlength="60" placeholder="Например, кофе в подарок к десерту" data-k="promo-t"></label>'
    +'<div class="two"><label>С<input type="text" inputmode="numeric" maxlength="10" placeholder="дд.мм.гггг" autocomplete="off" name="a" value="14.12.2026" data-date></label><label>По<input type="text" inputmode="numeric" maxlength="10" placeholder="дд.мм.гггг" autocomplete="off" name="b" value="20.12.2026" data-date></label></div>'
@@ -76,8 +93,9 @@
  function evSort(){return D.events.slice().sort(function(a,b){return (a.d+a.tm)<(b.d+b.tm)?-1:1;});}
  function evWhen(e){var d=pd(e.d);return WD[d.getUTCDay()]+', '+dm(d)+' · '+e.tm;}
  function cabAfisha(){var s='<div class="cl">';evSort().forEach(function(e){
-   s+='<div class="cr'+(e.x?' is-off':'')+'"><div class="cn"><b>'+esc(e.n)+'</b><span>'+evWhen(e)+(e.x?' · отменено':'')+'</span></div>'
-    +'<button type="button" class="tb" data-act="ev-x" data-id="'+e.id+'" data-k="ev:'+e.id+'">'+(e.x?'Вернуть':'Отменить')+'</button></div>';});
+   if(isEd('ev',e.id)){s+='<div class="cr ed">'+ef('ev',e.id,fl('Название события',ti('n',e.n))+'<div class="two">'+fl('Дата',di('d',e.d))+fl('Время','<input type="time" name="tm" value="'+e.tm+'">')+'</div>')+'</div>';return;}
+  s+='<div class="cr'+(e.x?' is-off':'')+'"><div class="cn"><b>'+esc(e.n)+'</b><span>'+evWhen(e)+(e.x?' · отменено':'')+'</span></div>'
+    +'<div class="acts">'+eb('ev',e.id)+'<button type="button" class="tb" data-act="ev-x" data-id="'+e.id+'" data-k="ev:'+e.id+'">'+(e.x?'Вернуть':'Отменить')+'</button></div></div>';});
   s+='</div><form class="cf" data-form="event" novalidate><h3>Новое событие</h3>'
    +'<label>Название<input type="text" name="n" maxlength="60" placeholder="Например, вечер настольных игр" data-k="ev-n"></label>'
    +'<div class="two"><label>Дата<input type="text" inputmode="numeric" maxlength="10" placeholder="дд.мм.гггг" autocomplete="off" name="d" value="26.12.2026" data-date></label><label>Время<input type="time" name="tm" value="21:00"></label></div>'
@@ -88,7 +106,10 @@
   s+='</div><p class="gl">День</p><div class="chips" role="group" aria-label="День">';
   D.days.forEach(function(dy){var d=pd(dy);s+='<button type="button" aria-pressed="'+(dy===D.selDay)+'" data-act="s-day" data-id="'+dy+'" data-k="sd:'+dy+'">'+WD[d.getUTCDay()]+' '+d.getUTCDate()+'</button>';});
   s+='</div><div class="cr off-row"><div class="cn"><b>Выходной: '+m.n+'</b><span>'+WDL[pd(D.selDay).getUTCDay()]+', '+dm(pd(D.selDay))+'</span></div>'+sw('s-off',m.id,off,'Выходной','soff')+'</div>';
-  s+='<p class="gl">Время '+(off?'(выходной, запись закрыта)':'— нажмите, чтобы закрыть или открыть')+'</p><div class="slots'+(off?' dis':'')+'">';
+  s+='<p class="gl">Мастера</p><div class="cl">';D.masters.forEach(function(x){
+   if(isEd('master',x.id)){s+='<div class="cr ed">'+ef('master',x.id,fl('Имя мастера',ti('n',x.n)))+'</div>';return;}
+   s+='<div class="cr"><div class="cn"><b>'+esc(x.n)+'</b></div>'+eb('master',x.id)+'</div>';});s+='</div>';
+  s+='<p class="gl">Время'+(off?' (выходной, запись закрыта)':'')+'</p><div class="slots'+(off?' dis':'')+'">';
   SLOTS.forEach(function(t){var b=bz.indexOf(t)>-1;s+='<button type="button" class="slb'+(b?' busy':'')+'" aria-pressed="'+b+'" data-act="slot" data-id="'+t+'" data-k="slot:'+t+'"'+(off?' disabled':'')+'><b>'+t+'</b><span>'+(b?'занято':'свободно')+'</span></button>';});
   return s+'</div>';}
 
@@ -139,8 +160,8 @@
  }
  function setPane(p){box.dataset.pane=p;segCab.setAttribute('aria-pressed',p==='cab');segSite.setAttribute('aria-pressed',p==='site');if(p==='site'){segSite.classList.remove('new');segSite.textContent='Сайт';}
   var sc=root.querySelector(p==='site'?'.dm-site':'.dm-cab');if(sc)sc.scrollTop=0;}
- function setMod(id,focus){cur=id;touched[id]=touched[id]||false;[].forEach.call(tabs.children,function(b){var on=b.dataset.id===id;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();if(on&&b.scrollIntoView)tabs.scrollLeft=Math.max(0,b.offsetLeft-20);});
-  cab.innerHTML='<h2 class="dm-h">'+nb(mod(id).name)+'</h2><p class="dm-biz">'+mod(id).biz+'</p><p class="dm-intro">'+nb(mod(id).intro)+'</p><div class="dm-cc">'+CAB[id]()+'</div>';
+ function setMod(id,focus){cur=id;editing=null;touched[id]=touched[id]||false;[].forEach.call(tabs.children,function(b){var on=b.dataset.id===id;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();if(on&&b.scrollIntoView)tabs.scrollLeft=Math.max(0,b.offsetLeft-20);});
+  cab.innerHTML='<h2 class="dm-h">'+nb(mod(id).name)+'</h2><p class="dm-biz">'+mod(id).biz+'</p><div class="dm-cc">'+CAB[id]()+'</div>';
   renderSite();cab.parentNode.scrollTop=0;site.parentNode.scrollTop=0;}
  function renderSite(fk){site.innerHTML=SITE[cur]();updEl.hidden=!touched[cur];if(fk){var e=site.querySelector('[data-k="'+fk+'"]');if(e){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}}}
  function rerenderCab(fk){var sc=cab.parentNode.scrollTop;root.querySelector('.dm-cc').innerHTML=CAB[cur]();cab.parentNode.scrollTop=sc;if(fk){var e=cab.querySelector('[data-k="'+fk+'"]');if(e&&!e.disabled)e.focus({preventScroll:true});}}
@@ -148,7 +169,9 @@
  var tt2;function toast(){clearTimeout(tt);toastEl.textContent='Готово, на сайте уже новое';toastEl.classList.add('on');tt=setTimeout(function(){toastEl.classList.remove('on');},mq.matches?2000:2800);}
  function num(v,max){if(v==='')return null;var n=parseInt(v,10);if(isNaN(n)||n<0)return null;return Math.min(n,max);}
  function onClick(e){var b=e.target.closest('[data-act]');if(!b||b.disabled)return;var a=b.dataset.act,id=b.dataset.id,k=b.dataset.k,o;
-  if(a==='dish-off'){o=byId(D.dishes,id);o.off=!o.off;rerenderCab(k);changed(k);}
+  if(a==='edit'){editing={kind:b.dataset.kind,id:id};rerenderCab();var f0=cab.querySelector('.ef input');if(f0)f0.focus({preventScroll:true});}
+  else if(a==='edit-cancel'){editing=null;rerenderCab(k);}
+  else if(a==='dish-off'){o=byId(D.dishes,id);o.off=!o.off;rerenderCab(k);changed(k);}
   else if(a==='promo-on'){o=byId(D.promos,id);o.on=!o.on;rerenderCab(k);changed(k);}
   else if(a==='ev-x'){o=byId(D.events,id);o.x=!o.x;rerenderCab(k);changed(k);}
   else if(a==='s-master'){D.selMaster=id;rerenderCab(k);renderSite();}
@@ -161,12 +184,23 @@
   else if(w==='svc-t'){o=byId(D.services,t.dataset.id);o.t=num(t.value,600);}
   else return;
   var fk=(w==='dish-p'?'dish:':'svc:')+t.dataset.id;touched[cur]=true;renderSite(fk);clearTimeout(ttx);ttx=setTimeout(function(){toast();if(mq.matches&&box.dataset.pane==='cab'){segSite.classList.add('new');segSite.textContent='Сайт: обновлено';}},600);}
- function onSubmit(e){e.preventDefault();var f=e.target,err=f.querySelector('.err');err.textContent='';var v=function(n){var el=f.elements[n];return el.hasAttribute('data-date')?ru2iso(el.value):el.value.trim();};
+ function onSubmit(e){e.preventDefault();var f=e.target;if(f.dataset.edit){saveEdit(f);return;}var err=f.querySelector('.err');err.textContent='';var v=function(n){var el=f.elements[n];return el.hasAttribute('data-date')?ru2iso(el.value):el.value.trim();};
   var badDate=function(n){var el=f.elements[n];if(!el.hasAttribute('data-date'))return false;return !ru2iso(el.value);};
   if(f.dataset.form==='promo'){if(!v('t')){err.textContent='Напишите название акции.';f.elements.t.focus();return;}if(badDate('a')){err.textContent='Напишите дату начала в виде дд.мм.гггг.';f.elements.a.focus();return;}if(badDate('b')){err.textContent='Напишите дату окончания в виде дд.мм.гггг.';f.elements.b.focus();return;}if(v('b')<v('a')){err.textContent='Дата окончания не может быть раньше начала.';f.elements.b.focus();return;}
    var id='p'+(seq++);D.promos.unshift({id:id,t:v('t'),a:v('a'),b:v('b'),on:true});rerenderCab('promo-t');cab.querySelector('[name=t]').value='';changed('promo:'+id);}
   else{if(!v('n')){err.textContent='Напишите название события.';f.elements.n.focus();return;}if(badDate('d')){err.textContent='Напишите дату в виде дд.мм.гггг.';f.elements.d.focus();return;}if(!v('tm')){err.textContent='Укажите время.';return;}
    var id2='e'+(seq++);D.events.push({id:id2,n:v('n'),d:v('d'),tm:v('tm'),x:false});rerenderCab('ev-n');changed('ev:'+id2);}}
+ function saveEdit(f){var err=f.querySelector('.err'),kind=f.dataset.edit,id=f.dataset.id;err.textContent='';
+  var v=function(n){var el=f.elements[n];return el.hasAttribute('data-date')?ru2iso(el.value):el.value.trim();};
+  var bad=function(n){return f.elements[n].hasAttribute('data-date')&&!ru2iso(f.elements[n].value);};
+  var fail=function(msg,n){err.textContent=msg;f.elements[n].focus();};
+  var o,fk;
+  if(kind==='dish'){o=byId(D.dishes,id);if(!v('n'))return fail('Напишите название блюда.','n');o.n=v('n');o.p=num(v('p'),99999);o.cat=f.elements.cat.value;fk='dish:'+id;}
+  else if(kind==='svc'){o=byId(D.services,id);if(!v('n'))return fail('Напишите название услуги.','n');o.n=v('n');o.p=num(v('p'),99999);o.t=num(v('t'),600);fk='svc:'+id;}
+  else if(kind==='promo'){o=byId(D.promos,id);if(!v('t'))return fail('Напишите название акции.','t');if(bad('a'))return fail('Напишите дату начала в виде дд.мм.гггг.','a');if(bad('b'))return fail('Напишите дату окончания в виде дд.мм.гггг.','b');if(v('b')<v('a'))return fail('Дата окончания не может быть раньше начала.','b');o.t=v('t');o.a=v('a');o.b=v('b');fk='promo:'+id;}
+  else if(kind==='ev'){o=byId(D.events,id);if(!v('n'))return fail('Напишите название события.','n');if(bad('d'))return fail('Напишите дату в виде дд.мм.гггг.','d');if(!v('tm'))return fail('Укажите время.','tm');o.n=v('n');o.d=v('d');o.tm=v('tm');fk='ev:'+id;}
+  else if(kind==='master'){o=byId(D.masters,id);if(!v('n'))return fail('Напишите имя мастера.','n');o.n=v('n');fk='m:'+id;}
+  editing=null;rerenderCab('ed:'+kind+id);changed(fk);}
  function focusables(){return [].filter.call(root.querySelectorAll('button,input,a[href],select,textarea,[tabindex]:not([tabindex="-1"])'),function(el){return !el.disabled&&el.offsetParent!==null&&el.tabIndex>=0;});}
  function onKey(e){if(e.key==='Escape'){e.preventDefault();close();return;}
   if(e.key==='Tab'){var f=focusables();if(!f.length)return;var a=document.activeElement,i=f.indexOf(a);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&(i===f.length-1||i<0)){e.preventDefault();f[0].focus();}}}
