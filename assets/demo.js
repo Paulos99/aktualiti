@@ -162,7 +162,7 @@
   var sc=root.querySelector(p==='site'?'.dm-site':'.dm-cab');if(sc)sc.scrollTop=0;}
  function setMod(id,focus){cur=id;editing=null;touched[id]=touched[id]||false;[].forEach.call(tabs.children,function(b){var on=b.dataset.id===id;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();if(on&&b.scrollIntoView)tabs.scrollLeft=Math.max(0,b.offsetLeft-20);});
   cab.innerHTML='<h2 class="dm-h">'+nb(mod(id).name)+'</h2><p class="dm-biz">'+mod(id).biz+'</p><div class="dm-cc">'+CAB[id]()+'</div>';
-  renderSite();cab.parentNode.scrollTop=0;site.parentNode.scrollTop=0;}
+  renderSite();cab.parentNode.scrollTop=0;site.parentNode.scrollTop=0;root.querySelector('.dm-body').scrollTop=0;}
  function renderSite(fk){site.innerHTML=SITE[cur]();updEl.hidden=!touched[cur];if(fk){var e=site.querySelector('[data-k="'+fk+'"]');if(e){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}}}
  function rerenderCab(fk){var sc=cab.parentNode.scrollTop;root.querySelector('.dm-cc').innerHTML=CAB[cur]();cab.parentNode.scrollTop=sc;if(fk){var e=cab.querySelector('[data-k="'+fk+'"]');if(e&&!e.disabled)e.focus({preventScroll:true});}}
  function changed(fk,site_k){touched[cur]=true;renderSite(site_k||fk);toast();if(mq.matches&&box.dataset.pane==='cab'){segSite.classList.add('new');segSite.textContent='Сайт: обновлено';}}

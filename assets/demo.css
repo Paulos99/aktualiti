@@ -173,3 +173,33 @@ html.dm-lock,html.dm-lock body{overflow:hidden}
 }
 @media (max-width:400px){.cr .tb{padding:0 14px}}
 .dm form.ef .two label,.dm form.ef .two label:first-child{margin-top:14px}
+
+/* ---- окно демо на компьютере ---- */
+@media (min-width:961px){
+ .dm{padding:24px}
+ .dm-box{width:min(1240px,100%);height:min(880px,100%);--dmtop:76px}
+ .dm-top{padding:16px 24px 14px 28px}
+ .dm-body{overflow-y:auto;overscroll-behavior:contain;container-type:size;background:var(--paper);grid-template-columns:minmax(540px,1.25fr) minmax(0,1fr);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+ .dm-cab{overflow:visible;background:var(--ink);padding:0 36px 56px}
+ .dm-cab .dm-cap{background:var(--ink)}
+ .dm-site{position:sticky;top:0;align-self:start;overflow:auto;overscroll-behavior:auto;scrollbar-width:none;padding:0 36px 56px;height:calc(min(880px,100vh - 48px) - var(--dmtop));height:100cqh}
+ .dm-site::-webkit-scrollbar{display:none}
+ .dm-cap{min-height:56px;font-size:15px}
+ .dm-h{margin-top:14px}
+ .dm-biz{margin-bottom:18px}
+ .cr{padding:16px 0}
+ .cr .cn{flex:1 1 180px}
+ .s-l li{padding:9px 8px;font-size:18px}
+ .s-h{margin-top:22px}
+}
+@media (min-width:1181px){
+ .cr{flex-wrap:nowrap}
+ .cr{gap:10px 12px}
+ .cr .cn{flex:1 1 0;min-width:0}
+ .fld{width:100px}
+ .sw{white-space:nowrap;gap:10px}
+ .sw .tr{width:50px}
+ .cr .tb{padding:0 14px}
+ .cr .acts,.cr .tb{white-space:nowrap}
+ .cr.ed{display:block}
+}

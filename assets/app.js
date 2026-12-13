@@ -62,9 +62,6 @@
   rv.forEach(function(el){var sib=[].slice.call(el.parentNode.children).filter(function(c){return c.classList.contains('rv');});el.style.transitionDelay=Math.min(sib.indexOf(el),5)*80+'ms';io.observe(el);});
  } else rv.forEach(function(el){el.classList.add('on');});
 
- // параллакс буквы
- if(!reduce&&window.innerWidth>860){var tk=false;window.addEventListener('scroll',function(){if(tk)return;tk=true;requestAnimationFrame(function(){var y=window.scrollY;if(y<1200)stage.style.transform='translateY('+(y*.12)+'px)';tk=false;});},{passive:true});}
-
  // форма: UTM в скрытые поля, отправка-заглушка
  var f=document.getElementById('lead');
  if(f){var q=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=q.get(k);if(v)f.elements[k].value=v;});
