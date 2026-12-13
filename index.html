@@ -25,7 +25,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="mk-l" viewBox="0 0 257 224"><g transform="translate(-127 -146)"><path fill="#fff" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/><path fill="#ffb19b" d="M215 321H329L351 370H190Z"/></g></symbol>
+<symbol id="mk-l" viewBox="0 0 257 224"><g transform="translate(-127 -146)"><path fill="#fff" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/><path fill="#f06151" d="M215 321H329L351 370H190Z"/></g></symbol>
 </defs></svg>
 
 <section class="hero" id="top">
@@ -44,9 +44,15 @@
   </div>
 
   <div class="stage" id="stage" aria-roledescription="карусель" aria-label="Сферы бизнеса">
-    <div class="win" id="win"></div>
-    <svg viewBox="127 146 257 224" aria-hidden="true"><path fill="#fff" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/></svg>
-    <div class="plate" aria-live="polite"><span class="v" id="pv"><span class="nm">Ресторан</span><span class="of">Меню, стоп‑лист и бронь стола</span></span></div>
+    <svg class="defs" width="0" height="0" aria-hidden="true"><defs>
+      <clipPath id="clipOuter" clipPathUnits="objectBoundingBox"><path d="M0.4163 0H0.5875L1 1H0Z"/></clipPath>
+      <clipPath id="clipGlass" clipPathUnits="objectBoundingBox"><path clip-rule="evenodd" d="M0.4163 0H0.5875L1 1H0Z M0.4981 0.2813L0.7043 0.7813H0.7899L0.8716 1H0.2023Z"/></clipPath>
+    </defs></svg>
+    <div class="fig" id="fig">
+      <div class="win" id="win"></div>
+      <div class="glass" aria-hidden="true"></div>
+    </div>
+    <div class="plate" id="plate" aria-live="polite"><span class="v" id="pv"><span class="nm">Ресторан</span><span class="of">Меню, стоп‑лист и бронь стола</span></span></div>
   </div>
 
   <div class="ctl">
@@ -60,7 +66,7 @@
   <div class="wrap">
     <div class="head">
       <h2 class="h2 rv">Поменяли в кабинете. На сайте сразу.</h2>
-      <p class="lead rv">Кабинет устроен как понятная таблица: нашли строку, поправили, нажали «Сохранить». Работает с компьютера и с телефона, разберётся любой администратор.</p>
+      <p class="lead rv">Поправили строку, нажали «Сохранить». Можно с телефона.</p>
     </div>
     <div class="tabs rv" role="tablist" aria-label="Пример кабинета">
       <button type="button" role="tab" aria-selected="true" data-shot="0">Кафе: меню и стоп‑лист</button>
@@ -79,11 +85,11 @@
       <div class="phone"><img src="assets/img/ph-admin.webp" alt="Кабинет на телефоне: стоп‑лист" loading="lazy"></div>
     </div>
     <ul class="list">
-      <li class="rv">Меню и стоп‑лист<small>Блюдо закончилось? Одна кнопка, и его нет на сайте</small></li>
-      <li class="rv">Цены и услуги<small>Новая цена видна сразу после сохранения</small></li>
-      <li class="rv">Акции<small>Запустили утром, выключили вечером</small></li>
-      <li class="rv">Афиша и мероприятия<small>Вечер, мастер-класс, экскурсия с фото и записью</small></li>
-      <li class="rv">Расписание и запись<small>Мастера, свободные часы, брони и заявки</small></li>
+      <li class="rv">Меню и стоп‑лист</li>
+      <li class="rv">Цены и услуги</li>
+      <li class="rv">Акции</li>
+      <li class="rv">Афиша и мероприятия</li>
+      <li class="rv">Расписание и запись</li>
     </ul>
   </div>
 </section>
@@ -93,9 +99,8 @@
   <div class="wrap grid">
     <div>
       <h2 class="h2 rv">Поиск видит ваши настоящие цены</h2>
-      <p class="lead rv" style="margin-top:28px">Меню, услуги и цены лежат на страницах сайта обычным текстом, а не картинкой или файлом. Яндекс и Google их читают и показывают тем, кто ищет «бизнес-ланч рядом» или «маникюр с покрытием цена».</p>
-      <p class="lead rv" style="margin-top:18px">Поменяли цену, и при следующем обходе поисковик увидит новую. Не через полгода, когда дойдут руки до разработчика.</p>
-      <p class="note rv">Места в выдаче мы не обещаем, на них влияет много всего. Но точные и свежие страницы с ценами — основа, без которой остальное не работает.</p>
+      <p class="lead rv" style="margin-top:28px">Меню, услуги и цены на сайте записаны текстом, поэтому Яндекс и Google их видят.</p>
+            <p class="note rv">Места в выдаче мы не обещаем.</p>
     </div>
     <div class="rv">
       <div class="serp"><div class="u">ваш-сайт.рф › меню</div><div class="t">Меню ресторана: бизнес-ланч, горячее, десерты</div><div class="d">Бизнес-ланч <mark>390 ₽</mark> по будням до 15:00. Форель на гриле <mark>690 ₽</mark>. Борщ с говядиной <mark>420 ₽</mark>. Обновлено сегодня.</div></div>
@@ -109,9 +114,9 @@
     <div>
       <h2 class="h2 rv">Клиент видит то, что есть сейчас</h2>
       <ul class="pts">
-        <li class="rv"><b>Настоящие цены и наличие</b><span>Без «уточняйте у администратора» и старого меню.</span></li>
-        <li class="rv"><b>Бронь и запись без звонка</b><span>Выбрал время, оставил телефон, заявка пришла вам.</span></li>
-        <li class="rv"><b>Меньше звонков «а у вас есть?»</b><span>Ответ уже на сайте, администратор занят гостями.</span></li>
+        <li class="rv"><b>Настоящие цены и наличие</b><span>Без старого меню и «уточняйте у администратора».</span></li>
+        <li class="rv"><b>Бронь и запись без звонка</b><span>Клиент выбирает время сам.</span></li>
+        <li class="rv"><b>Меньше звонков «а у вас есть?»</b><span>Ответ уже есть на сайте.</span></li>
       </ul>
     </div>
     <div class="phones rv">
@@ -125,8 +130,8 @@
   <div class="wrap">
     <h2 class="h2 rv">Правки больше не ждут разработчика</h2>
     <div class="cmp rv">
-      <div class="was"><h3>Обычный сайт</h3><ol><li>Написать разработчику</li><li>Ждать, когда освободится</li><li>Оплатить каждую правку</li></ol><p>Поэтому цены на таких сайтах часто устаревают на месяцы.</p></div>
-      <div class="now"><h3>Сайт с кабинетом</h3><ol><li>Открыть кабинет</li><li>Поправить</li><li>Нажать «Сохранить»</li></ol><p>Правка занимает столько, сколько нужно, чтобы её набрать. Платить за неё не нужно.</p></div>
+      <div class="was"><h3>Обычный сайт</h3><ol><li>Написать разработчику</li><li>Ждать, когда освободится</li><li>Оплатить каждую правку</li></ol><p>Цены на таких сайтах устаревают на месяцы.</p></div>
+      <div class="now"><h3>Сайт с кабинетом</h3><ol><li>Открыть кабинет</li><li>Поправить</li><li>Нажать «Сохранить»</li></ol><p>Пара минут, и платить не нужно.</p></div>
     </div>
   </div>
 </section>
@@ -136,22 +141,22 @@
   <div class="wrap">
     <h2 class="h2 rv">Готовые решения для вашей сферы</h2>
     <div class="ncards">
-      <a class="nc rv" href="https://paulos99.github.io/kp-niche/food/" target="_blank" rel="noopener"><img src="assets/img/n-restaurant.webp" alt="" loading="lazy"><div class="tx"><h3>Общепит</h3><p>Кафе, рестораны, бары, клубы. Меню и стоп‑лист, бронь стола, бизнес-ланчи, афиша вечеров.</p><span class="go">Открыть демо-сайт кафе</span></div></a>
-      <a class="nc rv" href="https://paulos99.github.io/kp-niche/services/" target="_blank" rel="noopener"><img src="assets/img/n-salon.webp" alt="" loading="lazy"><div class="tx"><h3>Услуги</h3><p>Салоны красоты, барбершопы, автосервисы, музеи. Услуги и цены, мастера, онлайн-запись, расписание.</p><span class="go">Открыть демо-сайт салона</span></div></a>
+      <a class="nc rv" href="https://paulos99.github.io/kp-niche/food/" target="_blank" rel="noopener"><img src="assets/img/n-restaurant.webp" alt="" loading="lazy"><div class="tx"><h3>Общепит</h3><p>Кафе, рестораны, бары, клубы: меню, бронь стола, афиша.</p><span class="go">Открыть демо-сайт кафе</span></div></a>
+      <a class="nc rv" href="https://paulos99.github.io/kp-niche/services/" target="_blank" rel="noopener"><img src="assets/img/n-salon.webp" alt="" loading="lazy"><div class="tx"><h3>Услуги</h3><p>Салоны, автосервисы, музеи: услуги, цены, онлайн-запись.</p><span class="go">Открыть демо-сайт салона</span></div></a>
     </div>
     <div class="mods">
-      <div><h3 class="h2 rv" style="font-size:clamp(30px,3.4vw,50px)">Модули на выбор</h3><p class="lead rv">Подключаем только то, что нужно вашему бизнесу. Каждый модуль управляется из того же кабинета.</p></div>
+      <div><h3 class="h2 rv" style="font-size:clamp(30px,3.4vw,50px)">Модули на выбор</h3><p class="lead rv">Подключаем только то, что нужно вашему бизнесу.</p></div>
       <ul class="ml">
-        <li class="rv"><b>QR-меню</b><span>Гость сканирует код на столе и открывает меню на сайте</span></li>
-        <li class="rv"><b>Бронь стола</b><span>Дата, время и число гостей, заявка приходит вам</span></li>
-        <li class="rv"><b>Онлайн-запись</b><span>Услуга, мастер и свободное время на одной странице</span></li>
-        <li class="rv"><b>«Горящие окна»</b><span>Свободные часы на сегодня видны сразу, их проще занять</span></li>
-        <li class="rv"><b>Напоминания в Telegram</b><span>Клиенту приходит напоминание о записи или брони</span></li>
-        <li class="rv"><b>Подарочные сертификаты</b><span>Заказ сертификата прямо на сайте</span></li>
-        <li class="rv"><b>Лист ожидания</b><span>Время занято? Клиент встаёт в очередь и узнает, когда место освободится</span></li>
-        <li class="rv"><b>Предоплата</b><span>Бронь или запись с оплатой онлайн через платёжный сервис</span></li>
-        <li class="rv"><b>Отзывы</b><span>Отзывы клиентов на сайте, публикуете вы</span></li>
-        <li class="rv"><b>QR-билеты</b><span>Билет на мероприятие или экскурсию с QR-кодом</span></li>
+        <li class="rv"><b>QR-меню</b></li>
+        <li class="rv"><b>Бронь стола</b></li>
+        <li class="rv"><b>Онлайн-запись</b></li>
+        <li class="rv"><b>«Горящие окна»</b></li>
+        <li class="rv"><b>Напоминания в Telegram</b></li>
+        <li class="rv"><b>Подарочные сертификаты</b></li>
+        <li class="rv"><b>Лист ожидания</b></li>
+        <li class="rv"><b>Предоплата</b></li>
+        <li class="rv"><b>Отзывы</b></li>
+        <li class="rv"><b>QR-билеты</b></li>
       </ul>
     </div>
   </div>
@@ -161,10 +166,10 @@
   <div class="wrap">
     <h2 class="h2 rv">Как работаем</h2>
     <ol class="steps">
-      <li class="rv"><span class="n">1</span><b>Знакомимся</b><span>Разбираем ваш бизнес и то, что ищут ваши клиенты.</span></li>
-      <li class="rv"><span class="n">2</span><b>Дизайн под бренд</b><span>Сайт в характере вашего места, а не шаблон с другим логотипом.</span></li>
-      <li class="rv"><span class="n">3</span><b>Сайт и кабинет</b><span>Собираем сайт, переносим меню, услуги и цены.</span></li>
-      <li class="rv"><span class="n">4</span><b>Запуск и обучение</b><span>Показываем кабинет администратору. Дальше сайт ведёте вы.</span></li>
+      <li class="rv"><span class="n">1</span><b>Знакомимся</b><span>Разбираем ваш бизнес и клиентов.</span></li>
+      <li class="rv"><span class="n">2</span><b>Дизайн под бренд</b><span>Сайт в характере вашего места.</span></li>
+      <li class="rv"><span class="n">3</span><b>Сайт и кабинет</b><span>Собираем сайт и переносим данные.</span></li>
+      <li class="rv"><span class="n">4</span><b>Запуск и обучение</b><span>Учим администратора вести сайт.</span></li>
     </ol>
   </div>
 </section>
@@ -173,7 +178,7 @@
   <div class="wrap grid">
     <div>
       <h2 class="h2 rv">Обсудим ваш сайт</h2>
-      <p class="lead rv">Оставьте контакты. Перезвоним, покажем демо для вашей сферы и расскажем, что можно сделать.</p>
+      <p class="lead rv">Оставьте контакты, покажем демо для вашей сферы.</p>
       <!-- ЗАГЛУШКИ: контакты временные, заменить на реальные -->
       <ul class="ct rv" data-placeholder="true">
         <li><b>+7 (900) 000-00-00</b></li>

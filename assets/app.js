@@ -1,25 +1,30 @@
 (function(){
  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  var S=[
-  {n:'Ресторан',o:'Меню, стоп‑лист и бронь стола',i:'n-restaurant',p:'42% 60%'},
-  {n:'Бар',o:'Коктейльная карта и афиша вечеров',i:'n-bar',p:'60% 55%'},
-  {n:'Клуб',o:'Афиша, билеты и списки гостей',i:'n-club',p:'62% 50%'},
-  {n:'Музей',o:'Экскурсии, билеты и расписание',i:'n-museum',p:'62% 50%'},
-  {n:'Автосервис',o:'Прайс, запись на бокс и статус ремонта',i:'n-auto',p:'50% 60%'},
-  {n:'Салон красоты',o:'Услуги, мастера и онлайн-запись',i:'n-salon',p:'45% 40%'}
+  {n:'Ресторан',o:'Меню, стоп‑лист и бронь стола',s:'Меню, стоп‑лист, бронь',i:'n-restaurant',p:'50% 55%'},
+  {n:'Бар',o:'Коктейльная карта и афиша вечеров',s:'Коктейли и афиша',i:'n-bar',p:'55% 55%'},
+  {n:'Клуб',o:'Афиша, билеты и списки гостей',s:'Афиша, билеты, гости',i:'n-club',p:'60% 50%'},
+  {n:'Музей',o:'Экскурсии, билеты и расписание',s:'Экскурсии и билеты',i:'n-museum',p:'55% 50%'},
+  {n:'Автосервис',o:'Прайс, запись на бокс и статус ремонта',s:'Прайс, запись, ремонт',i:'n-auto',p:'50% 55%'},
+  {n:'Салон красоты',o:'Услуги, мастера и онлайн-запись',s:'Услуги и запись',i:'n-salon',p:'50% 45%'}
  ];
  var NB='\u00a0';
  function nb(t){return t.replace(/(^|\s)(в|и|а|с|к|о|у|на|не|по|за|из|от|до|для)\s/gi,function(m,a,b){return a+b+NB;});}
- var win=document.getElementById('win'),pv=document.getElementById('pv'),cnt=document.getElementById('cnt'),stage=document.getElementById('stage');
+ var win=document.getElementById('win'),plateEl=document.getElementById('plate'),pv=document.getElementById('pv'),cnt=document.getElementById('cnt'),stage=document.getElementById('stage');
  if(!win)return;
  S.forEach(function(s){var im=new Image();im.src='assets/img/'+s.i+'.webp';});
  var cur=0,busy=false,timer=null,paused=false;
  function mk(k){var d=document.createElement('div');d.className='slide';var im=document.createElement('img');im.src='assets/img/'+S[k].i+'.webp';im.alt=S[k].n;im.style.objectPosition=S[k].p;d.appendChild(im);return d;}
  var first=mk(0);first.classList.add('cur');win.appendChild(first);
- function plate(k){var h='<span class="nm">'+S[k].n+'</span><span class="of">'+nb(S[k].o)+'</span>';
+ document.fonts.ready.then(function(){pv.innerHTML=html(0);});
+ window.addEventListener('resize',function(){pv.innerHTML=html(cur);});
+ function narrow(){return plateEl.offsetWidth<300;}
+ function html(k){return '<span class="nm">'+S[k].n+'</span><span class="of">'+nb(narrow()?S[k].s:S[k].o)+'</span>';}
+ function plate(k){var h=html(k);
   if(reduce||!pv.animate){pv.innerHTML=h;return;}
-  var a=pv.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30%)',opacity:0}],{duration:260,easing:'cubic-bezier(.33,0,.15,1)',fill:'forwards'});
-  a.onfinish=function(){pv.innerHTML=h;pv.animate([{transform:'translateY(30%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:560,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'});};}
+  plateEl.animate([{transform:'scaleX(1)'},{transform:'scaleX(.86)',offset:.35},{transform:'scaleX(1)'}],{duration:900,easing:'cubic-bezier(.16,1,.3,1)'});
+  var a=pv.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-30%)',opacity:0}],{duration:240,easing:'cubic-bezier(.33,0,.15,1)',fill:'forwards'});
+  a.onfinish=function(){pv.innerHTML=h;pv.animate([{transform:'translateY(30%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:520,delay:120,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'});};}
  function go(k){
   if(busy)return;k=(k+S.length)%S.length;if(k===cur)return;
   var old=win.querySelector('.slide.cur');var n=mk(k);
