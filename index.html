@@ -27,6 +27,7 @@
 <link rel="preload" href="assets/img/n-restaurant.webp" as="image">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/demo.css">
+<link rel="stylesheet" href="assets/hero-v3.css">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -123,11 +124,11 @@
 </defs></svg>
 
 <section class="hero" id="top">
+  <div class="hbg" aria-hidden="true"><img class="a on" alt=""><img class="b" alt=""></div>
   <header class="top">
     <a class="logo" href="#top" aria-label="Актуалити, на главную"><svg viewBox="0 0 257 224" aria-hidden="true"><use href="#mk-l" width="257" height="224"/></svg>АКТУАЛИТИ</a>
     <nav class="nav" aria-label="Разделы">
       <a href="#cabinet">Кабинет</a><a href="#benefits">Польза</a><a href="#niches">Ниши и модули</a><a href="#how">Как работаем</a><a href="#faq">Вопросы</a>
-      <a class="btn" href="#order">Оставить заявку</a>
     </nav>
   </header>
 
@@ -338,5 +339,9 @@
 </footer>
 <script src="assets/app.js"></script>
 <script src="assets/demo.js"></script>
+<script>(function(){var w=document.getElementById('win');if(!w)return;var imgs=document.querySelectorAll('.hbg img'),k=0;
+function show(src){if(!src)return;var n=imgs[1-k],o=imgs[k];if(o.getAttribute('src')===src)return;n.src=src;n.className='on';o.className='';k=1-k;}
+function last(){var s=w.querySelectorAll('.slide img');return s.length?s[s.length-1].getAttribute('src'):null;}
+show(last());new MutationObserver(function(){show(last());}).observe(w,{childList:true});})();</script>
 </body>
 </html>
