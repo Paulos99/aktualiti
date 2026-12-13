@@ -5,7 +5,7 @@ var lite=document.documentElement.classList.contains('lite')||(navigator.hardwar
 var c=document.createElement('div');c.className='acur';c.setAttribute('aria-hidden','true');
 c.innerHTML='<i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273 240"><g transform="translate(8 8) translate(-127 -146)"><path class="mk" d="M215 321H344L356.4 370H190Z"/><path fill="currentColor" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/></g></svg></i>';
 document.body.appendChild(c);
-var root=document.documentElement,W=28.4,H=25,cx=W/2,cy=H/2,MX=3,MY=9,HW=8.6;// MX,MY: центр кораллового маркера относительно центра курсора
+var root=document.documentElement,W=28.4,H=25,cx=14.25,cy=0.8,MX=3,MY=20.8,HW=8.6;// cx,cy: вершина «А» = точка нажатия// MX,MY: центр кораллового маркера относительно центра курсора
 var rm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,px=-100,py=-100,lt=0,x=-100,y=-100,moved=false,raf=0,inside=false,lastEl=null,lastCheck=0,lastCol='',lastHov=null,textMode=false;
 var INTER='a,button,summary,select,label,[role=button],[role=option]';
 var TEXT='input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable]';
