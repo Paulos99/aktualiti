@@ -65,3 +65,6 @@
 .lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
 .lite .slide img{animation:none;transform:none;will-change:auto}
 .lite .hbg img{transition:none}
+
+/* ножки «А» без светлой стеклянной заливки: фото идёт через всю букву без полосы */
+.glass{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
