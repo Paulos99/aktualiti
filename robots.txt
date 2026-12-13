@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://paulos99.github.io/aktualiti/sitemap.xml
