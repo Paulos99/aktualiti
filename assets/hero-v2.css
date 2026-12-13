@@ -1,0 +1,38 @@
+
+@media (min-width:861px) and (max-width:1100px){.nav{background:none!important;padding:0!important}}
+@media (min-width:861px){
+ :root{--hh:clamp(420px,calc(100svh - 24px),980px);--hp:clamp(62px,10svh,72px)}
+ .top{top:clamp(10px,2.4svh,24px);justify-content:flex-start;gap:clamp(24px,3vw,48px)}
+ .logo{font-size:18px}.logo svg{width:36px;height:31px}
+ .nav{padding:4px 4px 4px 22px;gap:22px;font-size:14.5px;background:rgba(0,0,0,.28)}
+ .nav .btn{padding:11px 18px}
+ .copy{top:var(--hp);bottom:clamp(14px,3.6svh,40px);left:var(--pad);width:min(660px,54vw);display:flex;flex-direction:column;justify-content:center}
+ h1{font-size:clamp(30px,min(4.7vw,8.4svh),76px);line-height:1}
+ .hero .sub{margin-top:clamp(12px,2.4svh,26px);font-size:clamp(15px,min(1.35vw,2.7svh),19px);line-height:1.45;max-width:min(500px,42vw)}
+ .hero .cta{margin-top:clamp(14px,3.2svh,32px);gap:24px}
+ .hero .btn{padding:clamp(12px,2.3svh,18px) 28px}
+ .stage{height:calc(var(--hh) - clamp(8px,2svh,20px));z-index:1}
+}
+@media (max-width:860px){
+ .top{padding-top:16px}
+ .copy h1{padding-top:12px}
+ .stage{width:min(calc(100vw + 56px),500px);margin-top:10px}
+ .copy .sub{margin-top:14px}
+ .copy .cta{margin-top:16px;padding-bottom:26px}
+ .hero .cta{flex-wrap:nowrap}.hero .lnk{white-space:nowrap}
+}
+
+/* V2: редакция: светлая панель справа, А уходит за правый край, подзаголовок и кнопки в ряд */
+.hero::before{content:"";position:absolute;top:0;bottom:0;right:0;width:50%;background:#372f31;z-index:0}
+@media (min-width:861px){
+ .stage{right:-5vw}
+ .nav{background:rgba(0,0,0,.22)}
+ .copy{display:grid;grid-template-columns:clamp(230px,24vw,350px) auto;justify-content:start;column-gap:clamp(20px,2.6vw,40px);align-content:center;align-items:end;width:min(780px,56vw)}
+ h1{grid-column:1/-1;font-size:clamp(30px,min(5vw,10svh),80px)}
+ .hero .sub{grid-column:1;max-width:none;margin-top:clamp(14px,2.6svh,28px)}
+ .hero .cta{grid-column:2;flex-direction:column;align-items:flex-start;gap:14px;margin-top:clamp(14px,2.6svh,28px)}
+}
+@media (max-width:860px){
+ .hero::before{display:none}
+ .stage::before{content:"";position:absolute;left:-60vw;right:-60vw;top:0;bottom:0;background:#372f31}
+}

@@ -1,0 +1,27 @@
+
+@media (min-width:861px) and (max-width:1100px){.nav{background:none!important;padding:0!important}}
+@media (min-width:861px){
+ :root{--hh:clamp(420px,calc(100svh - 24px),980px);--hp:clamp(62px,10svh,72px)}
+ .top{top:clamp(10px,2.4svh,24px);justify-content:flex-start;gap:clamp(24px,3vw,48px)}
+ .logo{font-size:18px}.logo svg{width:36px;height:31px}
+ .nav{padding:4px 4px 4px 22px;gap:22px;font-size:14.5px;background:rgba(0,0,0,.28)}
+ .nav .btn{padding:11px 18px}
+ .copy{top:var(--hp);bottom:clamp(14px,3.6svh,40px);left:var(--pad);width:min(660px,54vw);display:flex;flex-direction:column;justify-content:center}
+ h1{font-size:clamp(30px,min(4.7vw,8.4svh),76px);line-height:1}
+ .hero .sub{margin-top:clamp(12px,2.4svh,26px);font-size:clamp(15px,min(1.35vw,2.7svh),19px);line-height:1.45;max-width:min(500px,42vw)}
+ .hero .cta{margin-top:clamp(14px,3.2svh,32px);gap:24px}
+ .hero .btn{padding:clamp(12px,2.3svh,18px) 28px}
+ .stage{height:calc(var(--hh) - clamp(8px,2svh,20px));z-index:1}
+}
+@media (max-width:860px){
+ .top{padding-top:16px}
+ .copy h1{padding-top:12px}
+ .stage{width:min(calc(100vw + 56px),500px);margin-top:10px}
+ .copy .sub{margin-top:14px}
+ .copy .cta{margin-top:16px;padding-bottom:26px}
+ .hero .cta{flex-wrap:nowrap}.hero .lnk{white-space:nowrap}
+}
+
+/* V1: окно в полный рост, спокойное коралловое свечение */
+.hero::before{content:"";position:absolute;right:-12%;bottom:-38%;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(240,97,81,.22),rgba(240,97,81,0));pointer-events:none;z-index:0}
+@media (min-width:861px){.stage{right:2vw}}
