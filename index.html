@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/demo.css">
 <link rel="stylesheet" href="assets/hero-v3.css">
+<link rel="stylesheet" href="assets/cursor.css">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -87,7 +88,7 @@
      "name": "Сайт будет виден в Яндексе?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Мы делаем страницы так, чтобы поисковики их читали: текст, заголовки, описания, карта сайта. Места в выдаче мы не обещаем."
+      "text": "Мы делаем страницы так, чтобы поисковики их читали: текст, заголовки, описания, карта сайта."
      }
     },
     {
@@ -191,7 +192,6 @@
     <div>
       <h2 class="h2 rv">Яндекс и Google видят ваши настоящие цены</h2>
       <p class="lead rv" style="margin-top:28px">Меню, услуги и цены записаны на страницах текстом, поэтому поисковики их читают и показывают.</p>
-            <p class="note rv">Места в выдаче мы не обещаем.</p>
     </div>
     <div class="rv">
       <div class="serp"><div class="u">ваш-сайт.рф › меню</div><div class="t">Меню ресторана: бизнес-ланч, горячее, десерты</div><div class="d">Бизнес-ланч <mark>390 ₽</mark> по будням до 15:00. Форель на гриле <mark>690 ₽</mark>. Борщ с говядиной <mark>420 ₽</mark>. Обновлено сегодня.</div></div>
@@ -296,7 +296,7 @@
       <details><summary>Чем это отличается от конструктора вроде Tilda?</summary><p>В конструкторе сайт собираете вы сами: структуру, дизайн, тексты. У нас дизайн и сборка на нас, а вам остаётся менять содержимое в понятном кабинете.</p></details>
       <details><summary>Что я смогу менять сам?</summary><p>Цены, меню, услуги, афишу, фото, тексты и расписание. Что именно, зависит от выбранных модулей.</p></details>
       <details><summary>Нужно ли платить за каждую правку?</summary><p>Нет, если это содержимое: цену, блюдо, фото или дату события вы меняете сами. Новый раздел или функцию обсуждаем отдельно.</p></details>
-      <details><summary>Сайт будет виден в Яндексе?</summary><p>Мы делаем страницы так, чтобы поисковики их читали: текст, заголовки, описания, карта сайта. Места в выдаче мы не обещаем.</p></details>
+      <details><summary>Сайт будет виден в Яндексе?</summary><p>Мы делаем страницы так, чтобы поисковики их читали: текст, заголовки, описания, карта сайта.</p></details>
       <details><summary>Можно ли принимать записи и брони с сайта?</summary><p>Да. Онлайн-запись и бронь стола подключаются как модули. Какие нужны именно вам, решим при знакомстве.</p></details>
       <details><summary>Сколько времени займёт работа?</summary><p>Это зависит от набора модулей и от того, как быстро будут готовы меню, прайс и фото. Срок называем после знакомства с задачей.</p></details>
       <details><summary>Что нужно от меня для старта?</summary><p>Рассказать о бизнесе и прислать меню или прайс, логотип и фото, если они есть. Остальное спросим сами.</p></details>
@@ -340,6 +340,7 @@
   </div>
 </footer>
 <script src="assets/app.js" defer></script>
+<script src="assets/cursor.js" defer></script>
 <script>(function(){var loaded=false;function load(cb){if(loaded){cb&&cb();return;}loaded=true;var s=document.createElement('script');s.src='assets/demo.js';s.onload=function(){cb&&cb();};document.body.appendChild(s);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-demo]');if(!b||window.__demoReady)return;e.preventDefault();e.stopPropagation();load(function(){window.__demoReady=true;b.click();});},true);
 document.addEventListener('pointerover',function(e){if(e.target.closest&&e.target.closest('[data-demo]'))load();},{passive:true});
