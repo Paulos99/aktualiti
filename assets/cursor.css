@@ -1,6 +1,6 @@
 
 /* фирменный указатель: монохромная «А» из логотипа, только для мыши */
-.acur{display:none}
+.acur,.acur-trail{display:none}
 @media (hover:hover) and (pointer:fine){
  .acur{display:block;position:fixed;left:0;top:0;width:28.4px;height:25px;z-index:2147483000;pointer-events:none;opacity:0;color:#fff;will-change:transform;transition:opacity .15s ease,color .15s ease}
  .acur.on{opacity:1}
@@ -8,6 +8,9 @@
  .acur i{display:block;width:100%;height:100%;transition:transform .15s ease,color .15s ease}
  .acur.hov i{transform:scale(1.15)}
  .acur svg{display:block;width:100%;height:100%}
+ .acur .mk{fill:#F06151;transition:fill .15s ease}
+ .acur.cor .mk{fill:#fff}
+ .acur-trail{display:block;position:fixed;left:0;top:0;z-index:2147482999;pointer-events:none}
  html.acur-on,html.acur-on body,html.acur-on body *{cursor:none!important}
  html.acur-on input,html.acur-on textarea,html.acur-on [contenteditable]{cursor:auto!important}
  html.acur-on input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]),html.acur-on textarea{cursor:text!important}
