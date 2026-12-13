@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Актуалити — всегда актуальный сайт без программиста</title>
+<meta name="description" content="Сайты для кафе, ресторанов, салонов, автосервисов и музеев с кабинетом администратора. Меню, цены, услуги, афишу и запись вы меняете сами, без программиста.">
+<link rel="canonical" href="https://paulos99.github.io/aktualiti/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Актуалити">
+<meta property="og:title" content="Всегда актуальный сайт. Без программиста.">
+<meta property="og:description" content="Сайт с кабинетом администратора: меню, цены, услуги, афишу и запись вы меняете сами.">
+<meta property="og:url" content="https://paulos99.github.io/aktualiti/">
+<meta property="og:image" content="https://paulos99.github.io/aktualiti/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2526">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/n-restaurant.webp" as="image">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="mk-l" viewBox="0 0 257 224"><g transform="translate(-127 -146)"><path fill="#fff" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/><path fill="#ffb19b" d="M215 321H329L351 370H190Z"/></g></symbol>
+</defs></svg>
+
+<section class="hero" id="top">
+  <header class="top">
+    <a class="logo" href="#top" aria-label="Актуалити, на главную"><svg viewBox="0 0 257 224" aria-hidden="true"><use href="#mk-l" width="257" height="224"/></svg>АКТУАЛИТИ</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="#cabinet">Кабинет</a><a href="#benefits">Польза</a><a href="#niches">Ниши и модули</a><a href="#how">Как работаем</a>
+      <a class="btn" href="#order">Оставить заявку</a>
+    </nav>
+  </header>
+
+  <div class="copy">
+    <h1><span class="ln"><span>Всегда актуальный</span></span><span class="ln"><span>сайт.</span></span><span class="ln"><span><em>Без программиста.</em></span></span></h1>
+    <p class="sub">Меню, цены, услуги, афишу и запись вы меняете сами в кабинете администратора. Сохранили, и на сайте уже новое.</p>
+    <div class="cta"><a class="btn" href="#order">Обсудить сайт</a><a class="lnk" href="#cabinet">Посмотреть кабинет</a></div>
+  </div>
+
+  <div class="stage" id="stage" aria-roledescription="карусель" aria-label="Сферы бизнеса">
+    <div class="win" id="win"></div>
+    <svg viewBox="127 146 257 224" aria-hidden="true"><path fill="#fff" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/></svg>
+    <div class="plate" aria-live="polite"><span class="v" id="pv"><span class="nm">Ресторан</span><span class="of">Меню, стоп‑лист и бронь стола</span></span></div>
+  </div>
+
+  <div class="ctl">
+    <button type="button" id="prev" aria-label="Предыдущая сфера">←</button>
+    <button type="button" id="next" aria-label="Следующая сфера">→</button>
+    <span class="cnt" id="cnt"><b>01</b> / 06</span>
+  </div>
+</section>
+
+<section class="sec cab" id="cabinet">
+  <div class="wrap">
+    <div class="head">
+      <h2 class="h2 rv">Поменяли в кабинете. На сайте сразу.</h2>
+      <p class="lead rv">Кабинет устроен как понятная таблица: нашли строку, поправили, нажали «Сохранить». Работает с компьютера и с телефона, разберётся любой администратор.</p>
+    </div>
+    <div class="tabs rv" role="tablist" aria-label="Пример кабинета">
+      <button type="button" role="tab" aria-selected="true" data-shot="0">Кафе: меню и стоп‑лист</button>
+      <button type="button" role="tab" aria-selected="false" data-shot="1">Салон: записи на день</button>
+      <button type="button" role="tab" aria-selected="false" data-shot="2">Салон: услуги и цены</button>
+    </div>
+    <div class="screens rv">
+      <div class="browser">
+        <div class="bar"><i></i>Кабинет администратора</div>
+        <div class="shot" id="shots">
+          <img src="assets/img/adm-f-menu.webp" alt="Кабинет кафе: меню и стоп‑лист" loading="lazy">
+          <img class="off" src="assets/img/adm-s-cal.webp" alt="Кабинет салона: записи на день" loading="lazy">
+          <img class="off" src="assets/img/adm-s-price.webp" alt="Кабинет салона: услуги и цены" loading="lazy">
+        </div>
+      </div>
+      <div class="phone"><img src="assets/img/ph-admin.webp" alt="Кабинет на телефоне: стоп‑лист" loading="lazy"></div>
+    </div>
+    <ul class="list">
+      <li class="rv">Меню и стоп‑лист<small>Блюдо закончилось? Одна кнопка, и его нет на сайте</small></li>
+      <li class="rv">Цены и услуги<small>Новая цена видна сразу после сохранения</small></li>
+      <li class="rv">Акции<small>Запустили утром, выключили вечером</small></li>
+      <li class="rv">Афиша и мероприятия<small>Вечер, мастер-класс, экскурсия с фото и записью</small></li>
+      <li class="rv">Расписание и запись<small>Мастера, свободные часы, брони и заявки</small></li>
+    </ul>
+  </div>
+</section>
+
+<div id="benefits">
+<section class="band seo">
+  <div class="wrap grid">
+    <div>
+      <h2 class="h2 rv">Поиск видит ваши настоящие цены</h2>
+      <p class="lead rv" style="margin-top:28px">Меню, услуги и цены лежат на страницах сайта обычным текстом, а не картинкой или файлом. Яндекс и Google их читают и показывают тем, кто ищет «бизнес-ланч рядом» или «маникюр с покрытием цена».</p>
+      <p class="lead rv" style="margin-top:18px">Поменяли цену, и при следующем обходе поисковик увидит новую. Не через полгода, когда дойдут руки до разработчика.</p>
+      <p class="note rv">Места в выдаче мы не обещаем, на них влияет много всего. Но точные и свежие страницы с ценами — основа, без которой остальное не работает.</p>
+    </div>
+    <div class="rv">
+      <div class="serp"><div class="u">ваш-сайт.рф › меню</div><div class="t">Меню ресторана: бизнес-ланч, горячее, десерты</div><div class="d">Бизнес-ланч <mark>390 ₽</mark> по будням до 15:00. Форель на гриле <mark>690 ₽</mark>. Борщ с говядиной <mark>420 ₽</mark>. Обновлено сегодня.</div></div>
+      <div class="serp"><div class="u">ваш-сайт.рф › услуги</div><div class="t">Маникюр с покрытием — цены и запись онлайн</div><div class="d">Маникюр с покрытием 1 800 ₽. Свободное время сегодня: 14:00, 16:30.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band cli">
+  <div class="wrap grid">
+    <div>
+      <h2 class="h2 rv">Клиент видит то, что есть сейчас</h2>
+      <ul class="pts">
+        <li class="rv"><b>Настоящие цены и наличие</b><span>Без «уточняйте у администратора» и старого меню.</span></li>
+        <li class="rv"><b>Бронь и запись без звонка</b><span>Выбрал время, оставил телефон, заявка пришла вам.</span></li>
+        <li class="rv"><b>Меньше звонков «а у вас есть?»</b><span>Ответ уже на сайте, администратор занят гостями.</span></li>
+      </ul>
+    </div>
+    <div class="phones rv">
+      <div class="phone p1"><img src="assets/img/ph-menu.webp" alt="Меню кафе на телефоне" loading="lazy"></div>
+      <div class="phone p2"><img src="assets/img/ph-book.webp" alt="Онлайн-запись в салон на телефоне" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band eco">
+  <div class="wrap">
+    <h2 class="h2 rv">Правки больше не ждут разработчика</h2>
+    <div class="cmp rv">
+      <div class="was"><h3>Обычный сайт</h3><ol><li>Написать разработчику</li><li>Ждать, когда освободится</li><li>Оплатить каждую правку</li></ol><p>Поэтому цены на таких сайтах часто устаревают на месяцы.</p></div>
+      <div class="now"><h3>Сайт с кабинетом</h3><ol><li>Открыть кабинет</li><li>Поправить</li><li>Нажать «Сохранить»</li></ol><p>Правка занимает столько, сколько нужно, чтобы её набрать. Платить за неё не нужно.</p></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="sec niches" id="niches">
+  <div class="wrap">
+    <h2 class="h2 rv">Готовые решения для вашей сферы</h2>
+    <div class="ncards">
+      <a class="nc rv" href="https://paulos99.github.io/kp-niche/food/" target="_blank" rel="noopener"><img src="assets/img/n-restaurant.webp" alt="" loading="lazy"><div class="tx"><h3>Общепит</h3><p>Кафе, рестораны, бары, клубы. Меню и стоп‑лист, бронь стола, бизнес-ланчи, афиша вечеров.</p><span class="go">Открыть демо-сайт кафе</span></div></a>
+      <a class="nc rv" href="https://paulos99.github.io/kp-niche/services/" target="_blank" rel="noopener"><img src="assets/img/n-salon.webp" alt="" loading="lazy"><div class="tx"><h3>Услуги</h3><p>Салоны красоты, барбершопы, автосервисы, музеи. Услуги и цены, мастера, онлайн-запись, расписание.</p><span class="go">Открыть демо-сайт салона</span></div></a>
+    </div>
+    <div class="mods">
+      <div><h3 class="h2 rv" style="font-size:clamp(30px,3.4vw,50px)">Модули на выбор</h3><p class="lead rv">Подключаем только то, что нужно вашему бизнесу. Каждый модуль управляется из того же кабинета.</p></div>
+      <ul class="ml">
+        <li class="rv"><b>QR-меню</b><span>Гость сканирует код на столе и открывает меню на сайте</span></li>
+        <li class="rv"><b>Бронь стола</b><span>Дата, время и число гостей, заявка приходит вам</span></li>
+        <li class="rv"><b>Онлайн-запись</b><span>Услуга, мастер и свободное время на одной странице</span></li>
+        <li class="rv"><b>«Горящие окна»</b><span>Свободные часы на сегодня видны сразу, их проще занять</span></li>
+        <li class="rv"><b>Напоминания в Telegram</b><span>Клиенту приходит напоминание о записи или брони</span></li>
+        <li class="rv"><b>Подарочные сертификаты</b><span>Заказ сертификата прямо на сайте</span></li>
+        <li class="rv"><b>Лист ожидания</b><span>Время занято? Клиент встаёт в очередь и узнает, когда место освободится</span></li>
+        <li class="rv"><b>Предоплата</b><span>Бронь или запись с оплатой онлайн через платёжный сервис</span></li>
+        <li class="rv"><b>Отзывы</b><span>Отзывы клиентов на сайте, публикуете вы</span></li>
+        <li class="rv"><b>QR-билеты</b><span>Билет на мероприятие или экскурсию с QR-кодом</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec how" id="how">
+  <div class="wrap">
+    <h2 class="h2 rv">Как работаем</h2>
+    <ol class="steps">
+      <li class="rv"><span class="n">1</span><b>Знакомимся</b><span>Разбираем ваш бизнес и то, что ищут ваши клиенты.</span></li>
+      <li class="rv"><span class="n">2</span><b>Дизайн под бренд</b><span>Сайт в характере вашего места, а не шаблон с другим логотипом.</span></li>
+      <li class="rv"><span class="n">3</span><b>Сайт и кабинет</b><span>Собираем сайт, переносим меню, услуги и цены.</span></li>
+      <li class="rv"><span class="n">4</span><b>Запуск и обучение</b><span>Показываем кабинет администратору. Дальше сайт ведёте вы.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="order" id="order">
+  <div class="wrap grid">
+    <div>
+      <h2 class="h2 rv">Обсудим ваш сайт</h2>
+      <p class="lead rv">Оставьте контакты. Перезвоним, покажем демо для вашей сферы и расскажем, что можно сделать.</p>
+      <!-- ЗАГЛУШКИ: контакты временные, заменить на реальные -->
+      <ul class="ct rv" data-placeholder="true">
+        <li><b>+7 (900) 000-00-00</b></li>
+        <li>Telegram @aktualiti</li>
+        <li>hello@aktualiti.ru</li>
+      </ul>
+    </div>
+    <form id="lead" class="rv" novalidate>
+      <!-- TODO: подключить обработчик заявок (Telegram-бот, почта или CRM). Сейчас отправка только показывает «Спасибо». -->
+      <div class="fields">
+        <label for="f-name">Имя</label><input id="f-name" name="name" autocomplete="name" required>
+        <label for="f-phone">Телефон</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7" required>
+        <label for="f-sphere">Сфера бизнеса</label>
+        <select id="f-sphere" name="sphere"><option>Ресторан или кафе</option><option>Бар</option><option>Клуб</option><option>Музей</option><option>Автосервис</option><option>Салон красоты</option><option>Другое</option></select>
+        <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content"><input type="hidden" name="utm_term">
+        <button class="btn" type="submit">Отправить заявку</button>
+        <p class="fine">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
+      </div>
+      <div class="thanks" role="status"><b>Спасибо!</b><span>Мы свяжемся с вами в ближайшее время.</span></div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#top"><svg viewBox="0 0 257 224" aria-hidden="true"><use href="#mk-l" width="257" height="224"/></svg>АКТУАЛИТИ</a>
+    <span>Сайты с кабинетом администратора для малого бизнеса</span>
+    <span>© 2026 Актуалити</span>
+  </div>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
