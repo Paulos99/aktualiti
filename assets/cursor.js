@@ -6,7 +6,7 @@ var c=document.createElement('div');c.className='acur';c.setAttribute('aria-hidd
 c.innerHTML='<i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273 240"><g transform="translate(8 8) translate(-127 -146)"><path fill="currentColor" d="M384 370L278 146L234 146L127 370L179 370L255 209L308 321L215 321L190 370L351 370L353.5 370Z"/></g></svg></i>';
 document.body.appendChild(c);
 var root=document.documentElement,W=28.4,H=25,cx=W/2,cy=H/2;
-var x=-100,y=-100,moved=false,raf=0,inside=false,lastEl=null,lastCheck=0,lastCol='',lastHov=null,textMode=false;
+var rm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,px=-100,py=-100,lt=0,x=-100,y=-100,moved=false,raf=0,inside=false,lastEl=null,lastCheck=0,lastCol='',lastHov=null,textMode=false;
 var INTER='a,button,summary,select,label,[role=button]';
 var TEXT='input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable]';
 function parse(s){var m=s&&s.match(/[\d.]+/g);if(!m)return null;return [+m[0],+m[1],+m[2],m.length>3?+m[3]:1];}
@@ -36,12 +36,18 @@ function decide(el){
 }
 function frame(t){
  raf=0;
- if(moved){moved=false;c.style.transform='translate3d('+(x-cx)+'px,'+(y-cy)+'px,0)';}
- if(!inside)return;
- if(lite&&t-lastCheck<80&&lastEl){raf=requestAnimationFrame(frame);return;}
+ var dt=lt?Math.min(64,t-lt):16;lt=t;
+ if(moved){
+  if(rm||px<-50){px=x;py=y;}else{var k=1-Math.pow(1-.28,dt/16.7);px+=(x-px)*k;py+=(y-py)*k;}
+  c.style.transform='translate3d('+(px-cx).toFixed(2)+'px,'+(py-cy).toFixed(2)+'px,0)';
+  if(Math.abs(x-px)>.15||Math.abs(y-py)>.15)moved=true;else{moved=false;px=x;py=y;}
+ }
+ if(moved&&!raf)raf=requestAnimationFrame(frame);
+ if(!inside){if(!moved)lt=0;return;}
+ if(lite&&t-lastCheck<80&&lastEl){if(!raf)raf=requestAnimationFrame(frame);return;}
  lastCheck=t;
  var el=document.elementFromPoint(x,y);
- if(!el)return;
+ if(!el){if(!moved)lt=0;return;}
  var tm=!!(el.closest&&el.closest(TEXT));
  if(tm!==textMode){textMode=tm;if(tm)c.classList.remove('on');else c.classList.add('on');}
  if(tm)return;
@@ -51,6 +57,7 @@ function frame(t){
  var col=black?'k':'w';
  if(col!==lastCol){lastCol=col;c.classList.toggle('k',black);}
  lastEl=el;
+ if(!moved)lt=0;
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(frame);}
 document.addEventListener('pointermove',function(e){
