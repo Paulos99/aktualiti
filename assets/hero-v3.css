@@ -68,3 +68,9 @@
 
 /* ножки «А» без светлой стеклянной заливки: фото идёт через всю букву без полосы */
 .glass{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* буква «А» снова читается: внутренний треугольник затемнён, тонкий ровный контур по всем краям */
+.counter{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:polygon(49.81% 28.13%,79.45% 100%,20.23% 100%);background:rgba(43,37,38,.8);opacity:0;animation:winin 1.05s 2.49s cubic-bezier(.2,.8,.2,1) forwards}
+.edge{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible;opacity:0;animation:winin 1.05s 2.49s cubic-bezier(.2,.8,.2,1) forwards}
+.edge path{fill:none;stroke:rgba(255,255,255,.32);stroke-width:1;vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion:reduce){.counter,.edge{opacity:1;animation:none}}
