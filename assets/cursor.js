@@ -5,7 +5,7 @@ var lite=document.documentElement.classList.contains('lite')||(navigator.hardwar
 var c=document.createElement('div');c.className='acur';c.setAttribute('aria-hidden','true');
 c.innerHTML='<i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273 240"><g transform="translate(8 8) translate(-127 -146)"><path class="mk" d="M215 321H344L356.4 370H190Z"/><path fill="currentColor" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/></g></svg></i>';
 document.body.appendChild(c);
-var root=document.documentElement,W=28.4,H=25,cx=W/2,cy=H/2;
+var root=document.documentElement,W=28.4,H=25,cx=W/2,cy=H/2,MX=3,MY=9;// MX,MY: центр кораллового маркера относительно центра курсора
 var rm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,px=-100,py=-100,lt=0,x=-100,y=-100,moved=false,raf=0,inside=false,lastEl=null,lastCheck=0,lastCol='',lastHov=null,textMode=false;
 var INTER='a,button,summary,select,label,[role=button],[role=option]';
 var TEXT='input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable]';
@@ -36,17 +36,22 @@ function decide(el){
  return black;
 }
 // тающий след: коралловый, на коралловом фоне белый
-var trail=!(lite||rm),cv,cx2,pts=[],DPR=Math.min(2,window.devicePixelRatio||1),LIFE=420;
+var trail=!(lite||rm),cv,cx2,pts=[],DPR=Math.min(2,window.devicePixelRatio||1),LIFE=240;
 if(trail){cv=document.createElement('canvas');cv.className='acur-trail';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);cx2=cv.getContext('2d');
  var rs=function(){cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';};rs();addEventListener('resize',rs,{passive:true});}
 function drawTrail(t){
  while(pts.length&&t-pts[0].t>LIFE)pts.shift();
  cx2.setTransform(DPR,0,0,DPR,0,0);cx2.clearRect(0,0,innerWidth,innerHeight);
- cx2.lineCap='round';cx2.lineJoin='round';
- for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i],f=1-(t-b.t)/LIFE;if(f<=0)continue;
-  cx2.strokeStyle=b.w?'rgba(255,255,255,'+(f*.85).toFixed(3)+')':'rgba(240,97,81,'+(f*.85).toFixed(3)+')';
-  cx2.lineWidth=1+5*f;cx2.beginPath();cx2.moveTo(a.x,a.y);cx2.lineTo(b.x,b.y);cx2.stroke();}
- return pts.length>0;
+ var n=pts.length;if(n<2)return n>0;
+ // одна сплошная лента одного цвета: сужается к хвосту, без наложения отрезков
+ var L=[],R=[],i,a,b,dx,dy,d,w;
+ for(i=0;i<n;i++){a=pts[Math.max(0,i-1)];b=pts[Math.min(n-1,i+1)];dx=b.x-a.x;dy=b.y-a.y;d=Math.hypot(dx,dy)||1;
+  w=3*Math.max(0,1-(t-pts[i].t)/LIFE)*(i/(n-1));L.push([pts[i].x-dy/d*w,pts[i].y+dx/d*w]);R.push([pts[i].x+dy/d*w,pts[i].y-dx/d*w]);}
+ cx2.fillStyle=pts[n-1].w?'rgba(255,255,255,.9)':'rgba(240,97,81,.9)';
+ cx2.beginPath();cx2.moveTo(L[0][0],L[0][1]);for(i=1;i<n;i++)cx2.lineTo(L[i][0],L[i][1]);
+ for(i=n-1;i>=0;i--)cx2.lineTo(R[i][0],R[i][1]);cx2.closePath();cx2.fill();
+ var h=pts[n-1];cx2.beginPath();cx2.arc(h.x,h.y,3,0,6.2832);cx2.fill();
+ return true;
 }
 function frame(t){
  raf=0;
@@ -56,7 +61,7 @@ function frame(t){
   c.style.transform='translate3d('+(px-cx).toFixed(2)+'px,'+(py-cy).toFixed(2)+'px,0)';
   if(Math.abs(x-px)>.15||Math.abs(y-py)>.15)moved=true;else{moved=false;px=x;py=y;}
  }
- if(trail){var last=pts[pts.length-1];if(inside&&(!last||Math.abs(last.x-px)+Math.abs(last.y-py)>.5))pts.push({x:px,y:py,t:t,w:coral});if(drawTrail(t)&&!raf)raf=requestAnimationFrame(frame);}
+ if(trail){var last=pts[pts.length-1];if(inside&&(!last||Math.abs(last.x-px-MX)+Math.abs(last.y-py-MY)>.5))pts.push({x:px+MX,y:py+MY,t:t,w:coral});if(drawTrail(t)&&!raf)raf=requestAnimationFrame(frame);}
  if(moved&&!raf)raf=requestAnimationFrame(frame);
  if(!inside){if(!moved)lt=0;return;}
  if(lite&&t-lastCheck<80&&lastEl){if(!raf)raf=requestAnimationFrame(frame);return;}
