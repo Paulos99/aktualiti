@@ -45,3 +45,23 @@
 .plate .v{padding:0 6%}
 .plate .nm{font-size:calc(clamp(18px,9.2cqw,58px) + 1.5px);line-height:1.1}
 .plate .of{font-size:clamp(17px,9.2cqw,58px);line-height:1.06;margin-top:.18em}
+
+/* первый экран на всю высоту окна; «А» с плашкой чуть приподнята над нижним краем */
+@media (min-width:861px){:root{--hh:100vh;--hh:100svh;--sb:clamp(10px,2.2svh,22px)}
+ .stage{bottom:var(--sb);height:calc(var(--hh) - var(--sb) - clamp(8px,2svh,20px))}
+ :root{--aw:calc((var(--hh) - var(--sb) - clamp(8px,2svh,20px))*1.1473)}}
+@media (max-width:860px){.hero{min-height:100vh;min-height:100svh}}
+
+/* лёгкий фон: заранее размытые маленькие картинки вместо CSS-blur */
+.hbg img{filter:none;transform:scale(1.04)}
+/* слабые устройства и экономия трафика */
+.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite .slide img{animation:none;transform:none;will-change:auto}
+.lite .hbg img{transition:none}
+
+/* лёгкий фон: заранее размытые маленькие картинки вместо CSS-blur */
+.hbg img{filter:none;transform:scale(1.04)}
+/* слабые устройства и экономия трафика */
+.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite .slide img{animation:none;transform:none;will-change:auto}
+.lite .hbg img{transition:none}
