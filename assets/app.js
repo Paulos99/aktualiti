@@ -50,7 +50,7 @@
   if(Math.abs(dx)>40){go(dx<0?cur+1:cur-1);}else if(e.target.closest&&e.target.closest('#stage')&&e.pointerType==='mouse'){go(cur+1);}});
  window.addEventListener('pointercancel',function(){x0=null;stage.classList.remove('drag');});
  stage.addEventListener('dragstart',function(e){e.preventDefault();});
- setTimeout(restart,reduce?1200:2500);
+ setTimeout(restart,reduce?1200:3750);
  document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(timer);else restart();});
 
  // вкладки кабинета

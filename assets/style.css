@@ -260,28 +260,28 @@ footer .logo{color:#fff}
 /* ---- заставка первого экрана ---- */
 .stage{overflow:hidden}
 .fig{clip-path:none;animation:none}
-.ink{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(0 0 100% 0);animation:inkdraw .46s cubic-bezier(.55,.05,.35,1) forwards,inkout .42s 1.32s ease forwards}
-.ink-l{animation-delay:.42s,1.32s}
-.ink-r{clip-path:inset(100% 0 0 0);animation-name:inkup,inkout;animation-delay:0s,1.32s}
+.ink{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(0 0 100% 0);animation:inkdraw .69s cubic-bezier(.55,.05,.35,1) forwards,inkout .63s 1.98s ease forwards}
+.ink-l{animation-delay:.63s,1.98s}
+.ink-r{clip-path:inset(100% 0 0 0);animation-name:inkup,inkout;animation-delay:0s,1.98s}
 .ink i{position:absolute;inset:0;background:#fff}
-.ink-l i{clip-path:polygon(41.63% 0,50.1% 0,49.81% 28.13%,20.23% 100%,0 100%)}
-.ink-r i{clip-path:polygon(50.1% 0,58.75% 0,100% 100%,79.45% 100%,49.81% 28.13%)}
+.ink-l i{clip-path:polygon(41.63% 0,51.2% 0,49.81% 28.13%,20.23% 100%,0 100%)}
+.ink-r i{clip-path:polygon(49.0% 0,58.75% 0,100% 100%,79.45% 100%,49.81% 28.13%)}
 @keyframes inkdraw{to{clip-path:inset(0 0 0 0)}}
 @keyframes inkup{to{clip-path:inset(0 0 0 0)}}
 @keyframes inkout{to{opacity:0}}
-.glass{opacity:0;animation:glassin .42s 1.32s ease forwards}
+.glass{opacity:0;animation:glassin .63s 1.98s ease forwards}
 @keyframes glassin{to{opacity:1}}
-.win{opacity:0;transform:scale(1.05);animation:winin .7s 1.66s cubic-bezier(.2,.8,.2,1) forwards}
+.win{opacity:0;transform:scale(1.05);animation:winin 1.05s 2.49s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes winin{to{opacity:1;transform:none}}
 .plate{opacity:1;transform:none;clip-path:polygon(15.5% 0,86.3% 0,100% 100%,0 100%);animation:none}
 @keyframes platewipe{to{clip-path:inset(0 0 0 0)}}
-.plate .v{opacity:0;transform:translateY(55%);animation:txtin .5s 1.66s cubic-bezier(.2,.8,.2,1) forwards}
+.plate .v{opacity:0;transform:translateY(55%);animation:txtin .75s 2.49s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes txtin{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){
  .ink{display:none}
  .glass,.win,.plate .v{opacity:1;transform:none}
  .plate{transform:none}
 }
-.plate-clip{position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(0 100% 0 0);animation:platewipe .42s .88s cubic-bezier(.55,.05,.35,1) forwards}
+.plate-clip{position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(0 100% 0 0);animation:platewipe .63s 1.32s cubic-bezier(.55,.05,.35,1) forwards}
 @media (max-width:860px){.screens{margin-top:36px}}
 @media (prefers-reduced-motion:reduce){.plate-clip{clip-path:none;animation:none}}
