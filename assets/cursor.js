@@ -7,7 +7,7 @@ c.innerHTML='<i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273 240"><g
 document.body.appendChild(c);
 var root=document.documentElement,W=28.4,H=25,cx=W/2,cy=H/2;
 var rm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,px=-100,py=-100,lt=0,x=-100,y=-100,moved=false,raf=0,inside=false,lastEl=null,lastCheck=0,lastCol='',lastHov=null,textMode=false;
-var INTER='a,button,summary,select,label,[role=button]';
+var INTER='a,button,summary,select,label,[role=button],[role=option]';
 var TEXT='input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable]';
 function parse(s){var m=s&&s.match(/[\d.]+/g);if(!m)return null;return [+m[0],+m[1],+m[2],m.length>3?+m[3]:1];}
 function lum(r,g,b){function f(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}return .2126*f(r)+.7152*f(g)+.0722*f(b);}
