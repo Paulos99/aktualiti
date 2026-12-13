@@ -220,7 +220,7 @@ footer .logo{color:#fff}
 .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px 0;font-family:Montserrat;font-weight:700;font-size:clamp(19px,1.7vw,24px);line-height:1.25;letter-spacing:-.015em}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"";flex:none;width:22px;height:22px;background:linear-gradient(var(--ink),var(--ink)) center/100% 2.5px no-repeat,linear-gradient(var(--ink),var(--ink)) center/2.5px 100% no-repeat;transition:transform .35s var(--ease)}
-.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details[open]:not(.closing) summary::after{transform:rotate(45deg)}
 .faq summary:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 .faq details p{padding:0 46px 28px 0;font-size:18px;line-height:1.55;color:#4a4244;max-width:640px}
 @media (max-width:1100px){
