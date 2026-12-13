@@ -261,14 +261,9 @@ footer .logo{color:#fff}
 /* ---- заставка первого экрана ---- */
 .stage{overflow:hidden}
 .fig{clip-path:none;animation:none}
-.ink{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(0 0 100% 0);animation:inkdraw .69s cubic-bezier(.55,.05,.35,1) forwards,inkout .63s 1.98s ease forwards}
-.ink-l{animation-delay:.63s,1.98s}
-.ink-r{clip-path:inset(100% 0 0 0);animation-name:inkup,inkout;animation-delay:0s,1.98s}
-.ink i{position:absolute;inset:0;background:#fff}
-.ink-l i{clip-path:polygon(41.63% 0,51.2% 0,49.81% 28.13%,20.23% 100%,0 100%)}
-.ink-r i{clip-path:polygon(49.0% 0,58.75% 0,100% 100%,79.45% 100%,49.81% 28.13%)}
-@keyframes inkdraw{to{clip-path:inset(0 0 0 0)}}
-@keyframes inkup{to{clip-path:inset(0 0 0 0)}}
+.ink{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible;animation:inkout .63s 1.98s ease forwards}
+.ink .ribbon{fill:none;stroke:#fff;stroke-width:50;stroke-linejoin:miter;stroke-miterlimit:10;stroke-linecap:butt;stroke-dasharray:1;stroke-dashoffset:1;animation:ribbon 1.32s cubic-bezier(.55,.05,.35,1) forwards}
+@keyframes ribbon{to{stroke-dashoffset:0}}
 @keyframes inkout{to{opacity:0}}
 .glass{opacity:0;animation:glassin .63s 1.98s ease forwards}
 @keyframes glassin{to{opacity:1}}
