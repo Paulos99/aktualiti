@@ -23,6 +23,7 @@
 <link rel="preload" href="assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/n-restaurant.webp" as="image">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/demo.css">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -169,12 +170,13 @@
       </div>
       <div class="phone"><img src="assets/img/ph-admin.webp" alt="Кабинет на телефоне: стоп‑лист" loading="lazy"></div>
     </div>
+    <p class="lead demo-lead rv">Откройте любой модуль, поменяйте данные в кабинете и сразу увидите, как изменился сайт. Это демо: ничего не сохраняется.</p>
     <ul class="list">
-      <li class="rv">Меню и стоп‑лист</li>
-      <li class="rv">Цены и услуги</li>
-      <li class="rv">Акции</li>
-      <li class="rv">Афиша и мероприятия</li>
-      <li class="rv">Расписание и запись</li>
+      <li class="rv"><button type="button" class="lb" data-demo="menu"><span class="lt">Меню и стоп‑лист</span><span class="ls">Блюдо закончилось? Одно нажатие, и его нет на сайте</span><span class="lo">Открыть демо <i aria-hidden="true">→</i></span></button></li>
+      <li class="rv"><button type="button" class="lb" data-demo="price"><span class="lt">Цены и услуги</span><span class="ls">Поправили цену или время, карточка обновилась</span><span class="lo">Открыть демо <i aria-hidden="true">→</i></span></button></li>
+      <li class="rv"><button type="button" class="lb" data-demo="promo"><span class="lt">Акции</span><span class="ls">Включили акцию, и на сайте появился баннер</span><span class="lo">Открыть демо <i aria-hidden="true">→</i></span></button></li>
+      <li class="rv"><button type="button" class="lb" data-demo="afisha"><span class="lt">Афиша и мероприятия</span><span class="ls">Добавили вечер или отменили, афиша обновилась</span><span class="lo">Открыть демо <i aria-hidden="true">→</i></span></button></li>
+      <li class="rv"><button type="button" class="lb" data-demo="sched"><span class="lt">Расписание и запись</span><span class="ls">Закрыли время, и запись на него закрылась</span><span class="lo">Открыть демо <i aria-hidden="true">→</i></span></button></li>
     </ul>
   </div>
 </section>
@@ -334,5 +336,6 @@
   </div>
 </footer>
 <script src="assets/app.js"></script>
+<script src="assets/demo.js"></script>
 </body>
 </html>
