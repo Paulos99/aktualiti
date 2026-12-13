@@ -13,7 +13,7 @@
  function nb(t){return t.replace(/(^|\s)(в|и|а|с|к|о|у|на|не|по|за|из|от|до|для|без)\s/gi,function(m,a,b){return a+b+NB;});}
  var win=document.getElementById('win'),plateEl=document.getElementById('plate'),pv=document.getElementById('pv'),stage=document.getElementById('stage');
  if(!win)return;
- var lite=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||!!(navigator.connection&&navigator.connection.saveData);
+ var lite=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2)||(navigator.deviceMemory&&navigator.deviceMemory<=2)||!!(navigator.connection&&navigator.connection.saveData);
  if(lite)document.documentElement.classList.add('lite');
  var small=window.matchMedia('(max-width:860px)').matches;
  function src(k){return 'assets/img/'+S[k].i+(small?'-s':'')+'.webp';}
