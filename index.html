@@ -142,8 +142,10 @@
     <div class="fig" id="fig">
       <div class="win" id="win"></div>
       <div class="glass" aria-hidden="true"></div>
+      <div class="ink ink-l" aria-hidden="true"><i></i></div>
+      <div class="ink ink-r" aria-hidden="true"><i></i></div>
     </div>
-    <div class="plate" id="plate" aria-live="polite"><span class="v" id="pv"><span class="nm">Ресторан</span><span class="of">Меню всегда актуально</span></span></div>
+    <div class="plate-clip" aria-hidden="false"><div class="plate" id="plate" aria-live="polite"><span class="v" id="pv"><span class="nm">Ресторан</span><span class="of">Меню всегда актуально</span></span></div></div>
   </div>
 
 </section>
@@ -154,18 +156,11 @@
       <h2 class="h2 rv">Поменяли в кабинете. Изменения сразу на сайте.</h2>
       <p class="lead rv">Кабинетом администратора просто пользоваться, всё интуитивно понятно. А чему нужно, мы научим. Можно с телефона.</p>
     </div>
-    <div class="tabs rv" role="tablist" aria-label="Пример кабинета">
-      <button type="button" role="tab" aria-selected="true" data-shot="0">Кафе: меню и стоп‑лист</button>
-      <button type="button" role="tab" aria-selected="false" data-shot="1">Салон: записи на день</button>
-      <button type="button" role="tab" aria-selected="false" data-shot="2">Салон: услуги и цены</button>
-    </div>
     <div class="screens rv">
       <div class="browser">
         <div class="bar"><i></i>Кабинет администратора</div>
-        <div class="shot" id="shots">
+        <div class="shot">
           <img src="assets/img/adm-f-menu.webp" alt="Кабинет кафе: меню и стоп‑лист" loading="lazy">
-          <img class="off" src="assets/img/adm-s-cal.webp" alt="Кабинет салона: записи на день" loading="lazy">
-          <img class="off" src="assets/img/adm-s-price.webp" alt="Кабинет салона: услуги и цены" loading="lazy">
         </div>
       </div>
       <div class="phone"><img src="assets/img/ph-admin.webp" alt="Кабинет на телефоне: стоп‑лист" loading="lazy"></div>

@@ -50,12 +50,10 @@
   if(Math.abs(dx)>40){go(dx<0?cur+1:cur-1);}else if(e.target.closest&&e.target.closest('#stage')&&e.pointerType==='mouse'){go(cur+1);}});
  window.addEventListener('pointercancel',function(){x0=null;stage.classList.remove('drag');});
  stage.addEventListener('dragstart',function(e){e.preventDefault();});
- setTimeout(restart,1200);
+ setTimeout(restart,reduce?1200:2400);
  document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(timer);else restart();});
 
  // вкладки кабинета
- var tabs=[].slice.call(document.querySelectorAll('.tabs button')),shots=[].slice.call(document.querySelectorAll('#shots img'));
- tabs.forEach(function(t){t.addEventListener('click',function(){var k=+t.dataset.shot;tabs.forEach(function(b){b.setAttribute('aria-selected',b===t?'true':'false');});shots.forEach(function(s,i){s.classList.toggle('off',i!==k);});});});
 
  // появление при прокрутке
  var rv=[].slice.call(document.querySelectorAll('.rv'));

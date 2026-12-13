@@ -55,10 +55,7 @@ h1 em{font-style:normal;color:var(--peach)}
 /* кабинет */
 .sec{padding:130px 0}
 .cab .head{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:end}
-.tabs{display:flex;gap:8px;margin-top:56px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;white-space:nowrap;border:0;background:#e8e2de;color:var(--ink);font:600 16px Onest;padding:12px 20px;border-radius:40px;cursor:pointer;transition:background .25s,color .25s}
-.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
-.screens{position:relative;margin-top:26px;padding-right:200px}
+.screens{position:relative;margin-top:52px;padding-right:200px}
 .browser{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 40px 100px rgba(43,37,38,.16)}
 .browser .bar{height:44px;background:var(--ink);display:flex;align-items:center;padding:0 18px;gap:14px;color:rgba(255,255,255,.75);font-size:14px}
 .browser .bar i{width:46px;height:10px;border-radius:5px;background:rgba(255,255,255,.18)}
@@ -181,7 +178,6 @@ footer .logo{color:#fff}
  .ctl{position:relative;left:auto;bottom:auto;padding:22px var(--pad) 30px;justify-content:flex-start}
  .ctl button{width:48px;height:48px}
  .sec,.band{padding:84px 0}
- .tabs{margin-top:34px}
  .screens{padding-right:0}
  .phone{width:150px;border-radius:24px;padding:5px;bottom:-50px;right:-6px}.phone img{border-radius:20px}
  .list{margin-top:100px}
@@ -254,11 +250,35 @@ footer .logo{color:#fff}
  .screens .phone{bottom:-40px}
 }
 @media (max-width:860px){
- .cab .tabs{flex-wrap:wrap;overflow:visible}
- .cab .tabs button{white-space:normal;text-align:left}
  .screens{padding-bottom:64px}
  .screens .phone{top:14px;bottom:auto;right:10px;width:124px}
 }
 @media (max-width:600px){
  .screens .phone{width:112px;top:12px;right:8px}
 }
+
+/* ---- заставка первого экрана ---- */
+.stage{overflow:hidden}
+.fig{clip-path:none;animation:none}
+.ink{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(0 0 100% 0);animation:inkdraw .72s cubic-bezier(.65,0,.25,1) forwards,inkout .42s 1.18s ease forwards}
+.ink-r{animation-delay:.09s,1.18s}
+.ink i{position:absolute;inset:0;background:#fff}
+.ink-l i{clip-path:polygon(41.63% 0,50.1% 0,49.81% 28.13%,20.23% 100%,0 100%)}
+.ink-r i{clip-path:polygon(50.1% 0,58.75% 0,100% 100%,79.45% 100%,49.81% 28.13%)}
+@keyframes inkdraw{to{clip-path:inset(0 0 0 0)}}
+@keyframes inkout{to{opacity:0}}
+.glass{opacity:0;animation:glassin .42s 1.18s ease forwards}
+@keyframes glassin{to{opacity:1}}
+.win{opacity:0;transform:scale(1.05);animation:winin .7s 1.5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes winin{to{opacity:1;transform:none}}
+.plate{opacity:1;transform:translateX(-135%);animation:platein .5s .78s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes platein{to{transform:none}}
+.plate .v{opacity:0;transform:translateY(55%);animation:txtin .5s 1.5s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes txtin{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+ .ink{display:none}
+ .glass,.win,.plate .v{opacity:1;transform:none}
+ .plate{transform:none}
+}
+.plate-clip{position:absolute;inset:0;z-index:3;clip-path:url(#clipOuter);pointer-events:none}
+@media (max-width:860px){.screens{margin-top:36px}}
