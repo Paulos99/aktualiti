@@ -139,7 +139,10 @@ function editor(A){
   function grow(t){t.style.height="auto";t.style.height=t.scrollHeight+"px";}
   [tt,ld].forEach(function(t){t.addEventListener("input",function(){grow(t);changed();});setTimeout(function(){grow(t);},0);});
   tt.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();ld.focus();}});
-  ld.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var f=$(".blk .ce",bl);if(f)f.focus();else addBlock("p");}});
+  ld.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();
+    var fb=$(".blk",bl),f=fb&&$(".ce",fb);
+    if(!f){var n=makeBlock({type:"p"});if(fb)bl.insertBefore(n,fb);else bl.appendChild(n);f=$(".ce",n);current=n;changed();}
+    f.focus();var rr=document.createRange();rr.setStart(f,0);rr.collapse(true);var ss=getSelection();ss.removeAllRanges();ss.addRange(rr);}});
 
   function drawCover(){var c=$("#cov");
     if(A.cover){c.innerHTML='<div class="cover"><img src="'+h(A.cover.src)+'" alt=""><div class="acts"><button class="btn" data-c="ch">Заменить</button><button class="btn" data-c="rm">Убрать</button></div></div>';}
