@@ -71,7 +71,7 @@
 
  // форма: UTM в скрытые поля, отправка в обработчик заявок (Telegram и почта)
  var METRIKA_ID=115071024;
- var FORM_ENDPOINT='https://d5dd7pr0qftfkpufeljc.bu9mdbe1.apigw.yandexcloud.net/lead';
+ var FORM_ENDPOINT='https://aktuality-bot.pavel-antsibor.workers.dev/lead';
  function goal(name){if(METRIKA_ID&&typeof window.ym==='function'){try{window.ym(METRIKA_ID,'reachGoal',name);}catch(e){}}}
  var f=document.getElementById('lead');
  if(f){var q=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=q.get(k);if(v)f.elements[k].value=v;});
