@@ -74,8 +74,11 @@
  if(f){var q=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=q.get(k);if(v)f.elements[k].value=v;});
   f.addEventListener('submit',function(e){e.preventDefault();var nm=f.elements.name,ph=f.elements.phone;
    if(!nm.value.trim()){nm.focus();return;}if(ph.value.replace(/\D/g,'').length<10){ph.focus();return;}
+   var ag=f.elements.agree,er=document.getElementById('agree-err');
+   if(ag&&!ag.checked){ag.classList.add('bad');ag.setAttribute('aria-invalid','true');if(er)er.hidden=false;ag.focus();return;}
    // TODO: отправить new FormData(f) в обработчик заявок
-   f.classList.add('done');});}
+   f.classList.add('done');});
+  if(f.elements.agree)f.elements.agree.addEventListener('change',function(){if(this.checked){this.classList.remove('bad');this.removeAttribute('aria-invalid');var er=document.getElementById('agree-err');if(er)er.hidden=true;}});}
 })();
 // FAQ: плавное раскрытие ответов
 (function(){

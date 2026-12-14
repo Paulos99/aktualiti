@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="assets/cursor.css?v=4">
 <link rel="stylesheet" href="assets/select.css?v=1">
 <link rel="stylesheet" href="assets/lenis.css?v=1">
+<link rel="stylesheet" href="assets/legal.css?v=1">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -326,8 +327,9 @@
         <label for="f-sphere">Сфера бизнеса</label>
         <select id="f-sphere" name="sphere"><option>Ресторан или кафе</option><option>Бар</option><option>Клуб</option><option>Музей</option><option>Автосервис</option><option>Салон красоты</option><option>Другое</option></select>
         <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content"><input type="hidden" name="utm_term">
+        <label class="agree" for="f-agree"><input type="checkbox" id="f-agree" name="agree" value="yes" required aria-describedby="agree-err"><span>Согласен на&nbsp;обработку персональных данных. Подробнее: <a href="consent/" target="_blank" rel="noopener">согласие</a> и&nbsp;<a href="privacy/" target="_blank" rel="noopener">политика обработки персональных данных</a>.</span></label>
+        <p class="agree-err" id="agree-err" role="alert" hidden>Чтобы отправить заявку, отметьте согласие на&nbsp;обработку персональных данных.</p>
         <button class="btn" type="submit">Отправить заявку</button>
-        <p class="fine">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
       </div>
       <div class="thanks" role="status"><b>Спасибо!</b><span>Мы свяжемся с вами в ближайшее время.</span></div>
     </form>
@@ -338,14 +340,20 @@
   <div class="wrap">
     <a class="logo" href="#top"><svg viewBox="0 0 257 224" aria-hidden="true"><use href="#mk-l" width="257" height="224"/></svg>АКТУАЛИТИ</a>
     <span>Создание сайтов с кабинетом администратора для малого бизнеса</span>
+    <nav class="fl" aria-label="Документы">
+      <a href="privacy/">Политика обработки персональных данных</a>
+      <a href="consent/">Согласие на&nbsp;обработку персональных данных</a>
+      <a href="cookies/">Политика cookie</a>
+    </nav>
     <span>© 2026 Актуалити</span>
   </div>
 </footer>
-<script src="assets/app.js?v=2" defer></script>
+<script src="assets/app.js?v=3" defer></script>
 <script src="assets/cursor.js?v=7" defer></script>
 <script src="assets/select.js?v=1" defer></script>
 <script src="assets/lenis.min.js?v=1" defer></script>
 <script src="assets/smooth.js?v=1" defer></script>
+<script src="assets/legal.js?v=1" defer></script>
 <script>(function(){var loaded=false;function load(cb){if(loaded){cb&&cb();return;}loaded=true;var s=document.createElement('script');s.src='assets/demo.js';s.onload=function(){cb&&cb();};document.body.appendChild(s);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-demo]');if(!b||window.__demoReady)return;e.preventDefault();e.stopPropagation();load(function(){window.__demoReady=true;b.click();});},true);
 document.addEventListener('pointerover',function(e){if(e.target.closest&&e.target.closest('[data-demo]'))load();},{passive:true});
