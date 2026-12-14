@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var API = location.hostname === "localhost" ? "/api" : "https://api.aktuality.ru";
+var API = location.hostname === "localhost" ? "/api" : "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net";
 var app = document.getElementById("app");
 var ME = null;
 var LOGO = '<svg viewBox="0 0 257 224" aria-hidden="true"><g transform="translate(-127 -146)"><path fill="currentColor" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/><path fill="#f06151" d="M215 321H329L351 370H190Z"/></g></svg>';
@@ -21,10 +21,13 @@ function time(ts){var d=new Date(ts*1000);return ("0"+d.getHours()).slice(-2)+":
 function num(n){return Math.round(n).toLocaleString("ru-RU");}
 function plural(n,a,b,c){n=Math.abs(n)%100;var x=n%10;if(n>10&&n<20)return c;if(x>1&&x<5)return b;if(x===1)return a;return c;}
 
+function getTok(){try{return localStorage.getItem("akt_s")||"";}catch(e){return "";}}
+function setTok(t){try{if(t)localStorage.setItem("akt_s",t);else localStorage.removeItem("akt_s");}catch(e){}}
+function hdrs(body){var h={"X-Akt":"1"};if(body!==undefined)h["Content-Type"]="application/json";var t=getTok();if(t&&location.hostname!=="localhost")h["Authorization"]="Bearer "+t;return h;}
 function api(method, path, body){
-  return fetch(API+path,{method:method,credentials:"include",headers:body!==undefined?{"Content-Type":"application/json","X-Akt":"1"}:{"X-Akt":"1"},body:body!==undefined?JSON.stringify(body):undefined})
+  return fetch(API+path,{method:method,credentials:"include",headers:hdrs(body),body:body!==undefined?JSON.stringify(body):undefined})
   .then(function(r){return r.json().catch(function(){return {};}).then(function(d){
-    if(r.status===401&&path!=="/auth/login"){ME=null;go("#/login");throw new Error("Нужно войти");}
+    if(r.status===401&&path!=="/auth/login"){ME=null;setTok("");go("#/login");throw new Error("Нужно войти");}
     if(!r.ok){var e=new Error(d.error||"Сервер не ответил, попробуйте ещё раз");e.code=d.code;e.status=r.status;throw e;}
     return d;});},function(){throw new Error("Нет связи с сервером. Проверьте интернет.");});
 }
@@ -66,7 +69,7 @@ function viewLogin(){
   authShell('<form id="f" novalidate><h2>Вход</h2><p class="lead">Введите логин и&nbsp;пароль.</p><label class="field"><span>Логин</span><input class="inp" id="lg" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>'+pwField("pw","Пароль","current-password")+'<p class="err" id="er" role="alert"></p><button class="btn primary" type="submit">Войти</button></form>');
   wireEyes();$("#lg").focus();
   $("#f").onsubmit=function(e){e.preventDefault();var b=$("#f button[type=submit]");b.disabled=true;$("#er").textContent="";
-    api("POST","/auth/login",{login:$("#lg").value.trim(),password:$("#pw").value}).then(function(u){ME=u;go("#/");}).catch(function(e){$("#er").textContent=e.message;b.disabled=false;});};
+    api("POST","/auth/login",{login:$("#lg").value.trim(),password:$("#pw").value}).then(function(u){setTok(u.token);ME=u;go("#/");}).catch(function(e){$("#er").textContent=e.message;b.disabled=false;});};
 }
 function viewSetup(token){
   document.title="Пароль — кабинет Актуалити";
@@ -77,14 +80,14 @@ function viewSetup(token){
     $("#f").onsubmit=function(e){e.preventDefault();var p1=$("#p1").value,p2=$("#p2").value;
       if(p1.length<10){$("#er").textContent="Пароль должен быть не короче 10 символов";return;}
       if(p1!==p2){$("#er").textContent="Пароли не совпадают";return;}
-      api("POST","/auth/setup",{token:token,password:p1}).then(function(u){ME=u;history.replaceState(null,"","#/");toast("Пароль сохранён");route();}).catch(function(e){$("#er").textContent=e.message;});};
+      api("POST","/auth/setup",{token:token,password:p1}).then(function(u){setTok(u.token);ME=u;history.replaceState(null,"","#/");toast("Пароль сохранён");route();}).catch(function(e){$("#er").textContent=e.message;});};
   }).catch(function(e){authShell('<div><h2>Ссылка не&nbsp;работает</h2><p class="lead">'+h(e.message||"Попробуйте позже")+'</p><a class="btn dark" href="#/login">Ко входу</a></div>');});
 }
 
 /* ---------- каркас ---------- */
 function shell(tab){
   app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a></nav><div class="who"><span class="nm"><b>'+h(ME.name)+'</b></span><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
-  $("#out").onclick=function(){api("POST","/auth/logout",{}).catch(function(){}).then(function(){ME=null;go("#/login");});};
+  $("#out").onclick=function(){api("POST","/auth/logout",{}).catch(function(){}).then(function(){setTok("");ME=null;go("#/login");});};
   return $("#pg");
 }
 

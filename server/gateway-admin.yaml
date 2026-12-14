@@ -1,0 +1,17 @@
+openapi: 3.0.0
+info:
+  title: aktuality-admin
+  version: 1.0.0
+paths:
+  /{proxy+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: proxy
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4e7d6gme717nr8n6uf3
+        service_account_id: ajesrbmr434gqb79qd9u

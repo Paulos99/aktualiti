@@ -49,7 +49,7 @@ def _resp(status, payload, origin, cookie=None):
     if origin in ORIGINS:
         h.update({"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true",
                   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-                  "Access-Control-Allow-Headers": "Content-Type, X-Akt", "Access-Control-Max-Age": "600"})
+                  "Access-Control-Allow-Headers": "Content-Type, X-Akt, Authorization", "Access-Control-Max-Age": "600"})
     if cookie is not None:
         h["Set-Cookie"] = cookie
     return {"statusCode": status, "headers": h, "body": json.dumps(payload, ensure_ascii=False),
@@ -59,6 +59,14 @@ def _resp(status, payload, origin, cookie=None):
 def _cookie(value, max_age):
     sec = "" if LOCAL else "; Secure"
     return f"{COOKIE}={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}{sec}"
+
+
+def _get_token(headers):
+    # API живёт на другом домене (apigw.yandexcloud.net), поэтому сессия ходит в заголовке Authorization.
+    a = headers.get("authorization", "")
+    if a[:7].lower() == "bearer ":
+        return a[7:].strip() or None
+    return _get_cookie(headers)
 
 
 def _get_cookie(headers):
@@ -141,12 +149,12 @@ def route(st, method, path, headers, q, event, origin, ip):
         if not u:
             raise HttpError(404, "Ссылка устарела или уже использована. Попросите новую.")
         tok = auth.create_session(st, u["login"])
-        return _resp(200, {"login": u["login"], "name": u.get("name")}, origin, _cookie(tok, auth.SESSION_TTL))
+        return _resp(200, {"login": u["login"], "name": u.get("name"), "token": tok}, origin, _cookie(tok, auth.SESSION_TTL))
     if path == "/health":
         return _resp(200, {"ok": True}, origin)
 
     # --- дальше только со входом ---
-    tok = _get_cookie(headers)
+    tok = _get_token(headers)
     user = auth.get_session_user(st, tok)
     if not user:
         return _resp(401, {"error": "Нужно войти"}, origin)
@@ -221,7 +229,7 @@ def login(st, d, origin, ip):
         raise HttpError(401, "Неверный логин или пароль")
     auth.clear_fails(st, lg)
     tok = auth.create_session(st, lg)
-    return _resp(200, {"login": u["login"], "name": u.get("name")}, origin, _cookie(tok, auth.SESSION_TTL))
+    return _resp(200, {"login": u["login"], "name": u.get("name"), "token": tok}, origin, _cookie(tok, auth.SESSION_TTL))
 
 
 # ---------------- статьи ----------------
