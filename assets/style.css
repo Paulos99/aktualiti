@@ -310,3 +310,12 @@ footer .logo{color:#fff}
  .copy{top:clamp(112px,15vh,150px)}
  h1{font-size:clamp(44px,4.6vw,72px);line-height:1}
 }
+
+/* Скрытый вход в кабинет: долгое нажатие на значок в шапке */
+header.top .logo svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .35s cubic-bezier(.16,1,.3,1)}
+header.top .logo svg.adm-hold{transform:scale(.94)}
+header.top .logo svg.adm-open{transform:scale(1.18)}
+.adm-ring{position:absolute;pointer-events:none;z-index:60;overflow:visible}
+.adm-ring circle{fill:none;stroke:#f06151;stroke-width:1.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.adm-reveal{position:fixed;inset:0;z-index:9999;background:#f5f2ef;transition:clip-path .5s cubic-bezier(.65,0,.35,1)}
+@media (prefers-reduced-motion:reduce){header.top .logo svg{transition:none}}
