@@ -10,6 +10,8 @@ from datetime import datetime, timedelta, timezone
 COUNTER = os.environ.get("METRIKA_COUNTER", "115071024")
 GOALS = [("733482734", "Заявки с формы"), ("733482806", "Клики по контактам"), ("733482869", "Переходы в КП")]
 MSK = timezone(timedelta(hours=3))
+# Дата старта статистики (Москва): всё, что было раньше, считаем тестовым и не показываем.
+START = os.environ.get("ANALYTICS_START", "2026-12-15")
 _cache = {}
 
 
@@ -37,17 +39,35 @@ def _get(path, params):
     return data
 
 
+def _start():
+    try:
+        return datetime.strptime(START, "%Y-%m-%d").date()
+    except ValueError:
+        return datetime.strptime("2026-12-15", "%Y-%m-%d").date()
+
+
 def _periods(days):
+    """Текущий период обрезается до даты старта. compare=False, если прошлый период начинается раньше старта."""
     today = datetime.now(MSK).date()
+    start = _start()
     c1 = today - timedelta(days=days - 1)
-    p2 = c1 - timedelta(days=1)
+    clipped = c1 < start
+    if clipped:
+        c1 = start
+    if c1 > today:  # дата старта ещё не наступила
+        c1 = today
+    p2 = today - timedelta(days=days)
     p1 = p2 - timedelta(days=days - 1)
-    return (c1.isoformat(), today.isoformat()), (p1.isoformat(), p2.isoformat())
+    compare = p1 >= start
+    return (c1.isoformat(), today.isoformat()), (p1.isoformat(), p2.isoformat()), {"start": start.isoformat(), "clipped": clipped, "compare": compare}
 
 
 TOTAL_METRICS = ["ym:s:visits", "ym:s:users", "ym:s:pageviews", "ym:s:bounceRate", "ym:s:avgVisitDurationSeconds"] + \
     [f"ym:s:goal{g}reaches" for g, _ in GOALS]
 TOTAL_NAMES = ["visits", "users", "pageviews", "bounce", "duration"] + [f"goal{g}" for g, _ in GOALS]
+
+
+ZERO_TOTALS = {n: 0 for n in TOTAL_NAMES}
 
 
 def _totals(d1, d2):
@@ -64,8 +84,9 @@ def _dim(dim, d1, d2, metric="ym:s:visits", limit=8, filters=None):
 
 
 def site_summary(days):
-    (c1, c2), (p1, p2) = _periods(days)
-    cur, prev = _totals(c1, c2), _totals(p1, p2)
+    (c1, c2), (p1, p2), info = _periods(days)
+    cur = _totals(c1, c2)
+    prev = _totals(p1, p2) if info["compare"] else dict(ZERO_TOTALS)
     bt = _get("data/bytime", {"metrics": "ym:s:visits,ym:s:users", "date1": c1, "date2": c2, "group": "day"})
     series = []
     if bt.get("data"):
@@ -74,7 +95,7 @@ def site_summary(days):
         for (d, _), v, u in zip(bt.get("time_intervals", []), vis, usr):
             series.append({"date": d, "visits": v, "users": u})
     return {
-        "period": {"from": c1, "to": c2, "prev_from": p1, "prev_to": p2, "days": days},
+        "period": dict({"from": c1, "to": c2, "prev_from": p1, "prev_to": p2, "days": days}, **info),
         "current": cur, "previous": prev,
         "goals": [{"id": g, "name": n} for g, n in GOALS],
         "series": series,
@@ -90,7 +111,7 @@ def _slug(path):
 
 
 def articles(days):
-    (c1, c2), _ = _periods(days)
+    (c1, c2), _, info = _periods(days)
     out = {}
 
     def row(slug):
@@ -130,4 +151,4 @@ def articles(days):
             row(s)["sources"].append({"name": x["dimensions"][1].get("name") or "Не определено", "value": x["metrics"][0]})
     for o in out.values():
         o["sources"].sort(key=lambda z: -z["value"])
-    return {"period": {"from": c1, "to": c2, "days": days}, "articles": out}
+    return {"period": dict({"from": c1, "to": c2, "days": days}, **info), "articles": out}

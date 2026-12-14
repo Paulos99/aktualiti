@@ -22,7 +22,8 @@ function num(n){return Math.round(n).toLocaleString("ru-RU");}
 function plural(n,a,b,c){n=Math.abs(n)%100;var x=n%10;if(n>10&&n<20)return c;if(x>1&&x<5)return b;if(x===1)return a;return c;}
 
 function getTok(){try{return localStorage.getItem("akt_s")||"";}catch(e){return "";}}
-function setTok(t){try{if(t)localStorage.setItem("akt_s",t);else localStorage.removeItem("akt_s");}catch(e){}}
+function setTok(t){try{if(t){localStorage.setItem("akt_s",t);localStorage.setItem("akt_own","1");}else localStorage.removeItem("akt_s");}catch(e){}}
+try{if(localStorage.getItem("akt_s"))localStorage.setItem("akt_own","1");}catch(e){}
 function hdrs(body){var h={"X-Akt":"1"};if(body!==undefined)h["Content-Type"]="application/json";var t=getTok();if(t&&location.hostname!=="localhost")h["Authorization"]="Bearer "+t;return h;}
 function api(method, path, body){
   return fetch(API+path,{method:method,credentials:"include",headers:hdrs(body),body:body!==undefined?JSON.stringify(body):undefined})
@@ -265,7 +266,8 @@ var period=30;
 var SRC={"Direct traffic":"Прямые заходы","Search engine traffic":"Поисковые системы","Link traffic":"Переходы по ссылкам","Social network traffic":"Соцсети","Internal traffic":"Внутренние переходы","Ad traffic":"Реклама","Messenger traffic":"Мессенджеры","Recommendation system traffic":"Рекомендации","Cached page traffic":"Сохранённые страницы","Not determined":"Не определено","Mailing traffic":"Рассылки"};
 var DEV={"Desktop":"Компьютеры","Smartphones":"Смартфоны","Tablets":"Планшеты","TV":"Телевизоры"};
 function tr(m,s){return m[s]||s;}
-function delta(c,p,inv){if(!p)return c?'<span class="up">новое</span>':'<span>как и&nbsp;раньше: 0</span>';var d=Math.round((c-p)/p*100);if(!d)return "без изменений";var good=inv?d<0:d>0;return '<b class="'+(good?"up":"down")+'">'+(d>0?"+":"")+d+'%</b> к&nbsp;прошлым '+period+'&nbsp;'+plural(period,"дню","дням","дням");}
+var COMPARE=true;
+function delta(c,p,inv){if(!COMPARE)return "";if(!p)return c?'<span class="up">новое</span>':'<span>как и&nbsp;раньше: 0</span>';var d=Math.round((c-p)/p*100);if(!d)return "без изменений";var good=inv?d<0:d>0;return '<b class="'+(good?"up":"down")+'">'+(d>0?"+":"")+d+'%</b> к&nbsp;прошлым '+period+'&nbsp;'+plural(period,"дню","дням","дням");}
 function dur(s){s=Math.round(s);return Math.floor(s/60)+" мин "+("0"+s%60).slice(-2)+" с";}
 function bars(rows,map){var max=Math.max.apply(null,rows.map(function(r){return r.value;}).concat([1]));if(!rows.length)return '<p class="load" style="padding:0">Пока нет данных</p>';return '<div class="bars">'+rows.map(function(r){return '<div class="b" style="--w:'+(r.value/max*100).toFixed(1)+'%"><span>'+h(tr(map||{},r.name))+'</span><span>'+num(r.value)+'</span><i></i></div>';}).join("")+'</div>';}
 function chart(series){if(!series.length)return "";var W=1000,H=220,pad=28,max=Math.max.apply(null,series.map(function(s){return s.visits;}).concat([4]));var n=series.length,bw=(W-pad)/n;
@@ -279,7 +281,7 @@ function viewAnalytics(){
   pg.innerHTML='<div class="ph"><div><h1>Аналитика</h1><p id="per">Данные Яндекс Метрики</p></div><div class="seg" id="seg"><button data-d="7">7 дней</button><button data-d="30">30 дней</button><button data-d="90">90 дней</button></div></div><div id="site"><p class="load">Загружаем цифры…</p></div><h2 class="sec">Статьи</h2><div id="arts"><p class="load">Загружаем…</p></div>';
   $$("#seg button").forEach(function(b){b.classList.toggle("on",+b.dataset.d===period);});
   $("#seg").onclick=function(e){if(e.target.dataset.d){period=+e.target.dataset.d;viewAnalytics();}};
-  api("GET","/analytics/site?days="+period).then(function(d){var c=d.current,p=d.previous;
+  api("GET","/analytics/site?days="+period).then(function(d){var c=d.current,p=d.previous;COMPARE=d.period.compare!==false;
     $("#per").innerHTML="Яндекс Метрика, "+fmtD(d.period.from)+" — "+fmtD(d.period.to);
     if(!c.visits){$("#site").innerHTML='<div class="note">За эти дни визитов нет. Как только на&nbsp;сайт начнут заходить, цифры появятся здесь.</div>';return;}
     $("#site").innerHTML='<div class="kpis"><div class="kpi"><div class="l">Визиты</div><div class="v">'+num(c.visits)+'</div><div class="d">'+delta(c.visits,p.visits)+'</div></div>'+
@@ -287,7 +289,7 @@ function viewAnalytics(){
       '<div class="kpi"><div class="l">Просмотры страниц</div><div class="v">'+num(c.pageviews)+'</div><div class="d">'+delta(c.pageviews,p.pageviews)+'</div></div>'+
       '<div class="kpi"><div class="l">Отказы</div><div class="v">'+Math.round(c.bounce)+'%</div><div class="d">'+delta(c.bounce,p.bounce,true)+'</div></div>'+
       '<div class="kpi"><div class="l">Время на сайте</div><div class="v">'+dur(c.duration)+'</div><div class="d">'+delta(c.duration,p.duration)+'</div></div></div>'+
-      '<div class="goals">'+d.goals.map(function(g){var v=c["goal"+g.id]||0;return '<div class="goal"><div class="v">'+num(v)+'</div><div class="l">'+h(g.name)+' · '+delta(v,p["goal"+g.id]||0)+'</div></div>';}).join("")+'</div>'+
+      '<div class="goals">'+d.goals.map(function(g){var v=c["goal"+g.id]||0;return '<div class="goal"><div class="v">'+num(v)+'</div><div class="l">'+h(g.name)+(COMPARE?' · '+delta(v,p["goal"+g.id]||0):'')+'</div></div>';}).join("")+'</div>'+
       '<div class="chart"><h3>Визиты по&nbsp;дням</h3>'+chart(d.series)+'</div>'+
       '<div class="grid2"><div class="panel"><h3>Откуда приходят</h3>'+bars(d.sources,SRC)+'</div><div class="panel"><h3>Устройства</h3>'+bars(d.devices,DEV)+'</div><div class="panel"><h3>Популярные страницы</h3>'+bars(d.pages.map(function(x){return {name:x.name==="/"?"Главная":x.name,value:x.value};}))+'</div></div>';
   }).catch(function(e){$("#site").innerHTML='<div class="note">'+(e.code==="no_metrika"?"Метрика пока не подключена к кабинету. Как только доступ появится, здесь будут цифры сайта.":h(e.message))+'</div>';});
