@@ -125,3 +125,12 @@
   });
  });
 })();
+// Скрытый вход в кабинет: 5 быстрых кликов или тапов по логотипу в подвале
+(function(){
+ var lg=document.querySelector('footer .logo');if(!lg)return;
+ var taps=[];
+ lg.addEventListener('click',function(){
+  var now=Date.now();taps=taps.filter(function(t){return now-t<2000;});taps.push(now);
+  if(taps.length>=5){taps=[];location.href='/admin/';}
+ });
+})();
