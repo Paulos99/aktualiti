@@ -88,7 +88,7 @@
    var ag=f.elements.agree,er=document.getElementById('agree-err');
    if(ag&&!ag.checked){ag.classList.add('bad');ag.setAttribute('aria-invalid','true');if(er)er.hidden=false;ag.focus();return;}
    var data={agree:true};
-   ['name','phone','sphere','utm_source','utm_medium','utm_campaign','utm_content','utm_term','company'].forEach(function(k){if(f.elements[k])data[k]=String(f.elements[k].value||'').trim();});
+   ['name','phone','sphere','utm_source','utm_medium','utm_campaign','utm_content','utm_term','hp_check_2614'].forEach(function(k){if(f.elements[k])data[k]=String(f.elements[k].value||'').trim();});
    sending=true;fe.hidden=true;if(btn){btn.disabled=true;btn.textContent='Отправляем…';btn.setAttribute('aria-busy','true');}
    var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort();},20000);
    fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:ctl?ctl.signal:undefined})
