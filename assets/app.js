@@ -49,7 +49,7 @@
   restart();
  }
  var offscreen=false;
- function restart(){clearTimeout(timer);if(reduce||paused||offscreen||document.hidden)return;timer=setTimeout(function(){go(cur+1);},firstHold?Math.max(2000,(reduce?1200:3750)+1100):2000); /* дальше слайд меняется раз в 2 с; отсчёт от начала перехода (1,13 с), переход успевает закончиться. Первый слайд держим дольше: окно «А» проявляется только к ~3,5 с */}
+ function restart(){clearTimeout(timer);if(reduce||paused||offscreen||document.hidden)return;timer=setTimeout(function(){go(cur+1);},firstHold?Math.max(2000,(reduce?1200:3750)+1100):3000); /* дальше слайд меняется раз в 3 с; отсчёт от начала перехода (1,13 с), переход успевает закончиться. Первый слайд держим дольше: окно «А» проявляется только к ~3,5 с */}
  if('IntersectionObserver' in window){new IntersectionObserver(function(es){offscreen=!es[0].isIntersecting;if(offscreen)clearTimeout(timer);else restart();},{threshold:.15}).observe(stage);}
  stage.addEventListener('mouseenter',function(){paused=true;clearTimeout(timer);});
  stage.addEventListener('mouseleave',function(){paused=false;restart();});
