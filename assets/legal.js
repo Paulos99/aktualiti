@@ -15,3 +15,15 @@
   setTimeout(function(){b.hidden=true;},350);
  });
 })();
+
+// Яндекс Метрика: цели «клик по контакту» и «переход к КП»
+(function(){
+ var METRIKA_ID=115071024;
+ function goal(n){if(METRIKA_ID&&typeof window.ym==='function'){try{window.ym(METRIKA_ID,'reachGoal',n);}catch(e){}}}
+ document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+  var h=a.getAttribute('href')||'';
+  if(/^(tel:|mailto:)/i.test(h)||/(^|\/\/)(t\.me|telegram\.me|wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\//i.test(h)||/^whatsapp:/i.test(h))goal('contact_click');
+  if(/kp-niche\/(food|services)\b/i.test(h)||/^https?:\/\/kp\.aktuality\.ru\//i.test(h))goal('kp_click');
+ },true);
+})();

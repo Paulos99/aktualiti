@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="assets/cursor.css?v=4">
 <link rel="stylesheet" href="assets/select.css?v=1">
 <link rel="stylesheet" href="assets/lenis.css?v=1">
-<link rel="stylesheet" href="assets/legal.css?v=1">
+<link rel="stylesheet" href="assets/legal.css?v=2">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -123,6 +123,17 @@
  ]
 }
 </script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+m[i].l=1*new Date();
+for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/115071024" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+<!-- /Yandex.Metrika counter -->
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -320,7 +331,8 @@
       </ul>
     </div>
     <form id="lead" class="rv" novalidate>
-      <!-- TODO: подключить обработчик заявок (Telegram-бот, почта или CRM). Сейчас отправка только показывает «Спасибо». -->
+      <!-- Заявки уходят в обработчик: API Gateway aktuality-form -> Cloud Function (Telegram и почта). -->
+      <input type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <div class="fields">
         <label for="f-name">Имя</label><input id="f-name" name="name" autocomplete="name" required>
         <label for="f-phone">Телефон</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7" required>
@@ -348,7 +360,7 @@
     <span>© 2026 Актуалити</span>
   </div>
 </footer>
-<script src="assets/app.js?v=3" defer></script>
+<script src="assets/app.js?v=5" defer></script>
 <script src="assets/cursor.js?v=7" defer></script>
 <script src="assets/select.js?v=1" defer></script>
 <script src="assets/lenis.min.js?v=1" defer></script>
