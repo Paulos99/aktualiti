@@ -50,7 +50,7 @@ h1 em{font-style:normal;color:var(--peach)}
 .slide.in.show{opacity:1}
 @keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
 .plate{position:absolute;left:24.5%;top:78.1%;width:62.6%;height:21.9%;background:var(--coral);color:var(--ink);clip-path:polygon(15.5% 0,86.3% 0,100% 100%,0 100%);z-index:3;display:flex;align-items:center;justify-content:center;padding:0 11%;text-align:center;container-type:inline-size;transform-origin:50% 100%;opacity:0;transform:scaleX(.08) translateY(18%);animation:plate 1.05s .95s var(--ease) forwards}
-.plate .nm{display:block;font-family:Montserrat;font-size:calc(clamp(14px,6.6cqw,40px) + 1.5px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.2;color:#1a1516}
+.plate .nm{display:block;font-family:Montserrat;font-size:calc(clamp(14px,6.6cqw,40px) + 1.5px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.2;color:#000}
 .plate .of{display:block;color:#fff;font-family:Montserrat;font-weight:800;font-size:clamp(14px,6.6cqw,40px);letter-spacing:-.02em;line-height:1.1;margin-top:.25em;text-wrap:balance}
 .plate .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 11%;will-change:transform}
 /* кабинет */

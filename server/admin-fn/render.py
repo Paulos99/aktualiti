@@ -1,0 +1,256 @@
+"""HTML блога: страница статьи, лента /blog/, карта сайта блога."""
+import html
+import json
+from datetime import datetime, timedelta, timezone
+
+from content import nbsp, plain
+
+SITE = "https://aktuality.ru"
+MSK = timezone(timedelta(hours=3))
+CSS_V = "1"
+MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
+          "сентября", "октября", "ноября", "декабря"]
+
+METRIKA = """<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+m[i].l=1*new Date();
+for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/115071024" style="position:absolute; left:-9999px;" alt=""></div></noscript>"""
+
+LOGO = '<svg viewBox="0 0 257 224" aria-hidden="true"><g transform="translate(-127 -146)"><path fill="currentColor" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/><path fill="#f06151" d="M215 321H329L351 370H190Z"/></g></svg>'
+
+HEADER = f"""<header class="bh">
+  <a class="bh-logo" href="/" aria-label="Актуалити, на главную">{LOGO}АКТУАЛИТИ</a>
+  <nav class="bh-nav" aria-label="Разделы"><a href="/blog/">Блог</a><a class="bh-btn" href="/#order">Обсудить сайт</a></nav>
+</header>"""
+
+FOOTER = f"""<footer class="bf">
+  <a class="bh-logo" href="/">{LOGO}АКТУАЛИТИ</a>
+  <span>Создание сайтов с&nbsp;кабинетом администратора для малого бизнеса</span>
+  <nav aria-label="Документы"><a href="/privacy/">Политика обработки персональных данных</a><a href="/consent/">Согласие на&nbsp;обработку персональных данных</a><a href="/cookies/">Политика cookie</a></nav>
+  <span>© 2026 Актуалити</span>
+</footer>"""
+
+CTA = """<section class="b-cta">
+  <h2>Сайт, который вы обновляете сами</h2>
+  <p>Делаем сайты с&nbsp;кабинетом администратора: цены, товары, фото и&nbsp;статьи меняете без программиста.</p>
+  <a class="b-btn" href="/#order">Обсудить сайт</a>
+</section>"""
+
+
+def _ld(o):
+    return json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+
+
+def e(s):
+    return html.escape(s or "", quote=True)
+
+
+def t(s):
+    return html.escape(nbsp(s or ""), quote=False)
+
+
+def ru_date(ts):
+    d = datetime.fromtimestamp(ts, MSK)
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def iso(ts):
+    return datetime.fromtimestamp(ts, MSK).isoformat(timespec="seconds")
+
+
+def minutes_word(n):
+    if n % 10 == 1 and n % 100 != 11:
+        return "минута"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return "минуты"
+    return "минут"
+
+
+def head(title, desc, url, image=None, og_type="website", extra=""):
+    img = f'<meta property="og:image" content="{e(image)}">\n<meta name="twitter:image" content="{e(image)}">' if image else ""
+    card = "summary_large_image" if image else "summary"
+    return f"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{e(url)}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Актуалити">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(url)}">
+{img}
+<meta name="twitter:card" content="{card}">
+<meta name="theme-color" content="#2b2526">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/blog.css?v={CSS_V}">
+{extra}
+{METRIKA}
+</head>"""
+
+
+def img_tag(img, alt, cls="", sizes="100vw", eager=False):
+    src = img["src"]
+    srcset = f' srcset="{e(img["sm"])} 800w, {e(src)} {img.get("w") or 1600}w" sizes="{sizes}"' if img.get("sm") else ""
+    load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    wh = f' width="{img["w"]}" height="{img["h"]}"' if img.get("w") and img.get("h") else ""
+    c = f' class="{cls}"' if cls else ""
+    return f'<img{c} src="{e(src)}"{srcset}{wh} alt="{e(alt)}" {load}>'
+
+
+def render_blocks(blocks):
+    out = []
+    for b in blocks:
+        k = b["type"]
+        if k == "p":
+            out.append(f"<p>{b['html']}</p>")
+        elif k in ("h2", "h3"):
+            out.append(f"<{k}>{t(b['text'])}</{k}>")
+        elif k == "quote":
+            cite = f"<cite>{t(b['cite'])}</cite>" if b.get("cite") else ""
+            out.append(f"<blockquote><p>{b['html']}</p>{cite}</blockquote>")
+        elif k in ("ul", "ol"):
+            items = "".join(f"<li>{i}</li>" for i in b["items"])
+            out.append(f"<{k}>{items}</{k}>")
+        elif k == "img":
+            cap = f"<figcaption>{t(b['caption'])}</figcaption>" if b.get("caption") else ""
+            out.append(f'<figure class="b-fig">{img_tag(b, b.get("alt") or b.get("caption") or "", sizes="(min-width:1000px) 960px, 100vw")}{cap}</figure>')
+        elif k == "hr":
+            out.append('<hr>')
+    return "\n".join(out)
+
+
+READ_JS = """<script>(function(){var end=document.getElementById('read-end');if(!end||!('IntersectionObserver' in window))return;var slug=end.getAttribute('data-slug'),t0=Date.now(),done=false;
+new IntersectionObserver(function(es,o){es.forEach(function(x){if(x.isIntersecting&&!done&&Date.now()-t0>15000){done=true;o.disconnect();if(window.ym){ym(115071024,'params',{blog_read:slug});ym(115071024,'reachGoal','blog_read');}}});},{threshold:0}).observe(end);
+setTimeout(function(){var r=end.getBoundingClientRect();if(r.top<innerHeight&&!done&&window.ym){done=true;ym(115071024,'params',{blog_read:slug});}},16000);})();</script>"""
+
+
+def render_article(art, more=(), preview=False):
+    slug = art["slug"]
+    url = f"{SITE}/blog/{slug}/"
+    title = art.get("seo_title") or art["title"]
+    desc = art.get("seo_desc") or plain(art.get("lead"))[:200] or art["title"]
+    cover = art.get("cover")
+    img_abs = SITE + cover["src"] if cover else None
+    pub = art.get("published_at") or art.get("updated") or art.get("created")
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": art["title"][:110],
+        "description": desc,
+        "datePublished": iso(pub),
+        "dateModified": iso(art.get("updated") or pub),
+        "author": {"@type": "Person", "name": art["author"]["name"]},
+        "publisher": {"@type": "Organization", "name": "Актуалити", "url": SITE + "/",
+                      "logo": {"@type": "ImageObject", "url": SITE + "/icon-512.png"}},
+        "mainEntityOfPage": url,
+        "inLanguage": "ru",
+    }
+    if img_abs:
+        ld["image"] = [img_abs]
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Актуалити", "item": SITE + "/"},
+        {"@type": "ListItem", "position": 2, "name": "Блог", "item": SITE + "/blog/"},
+        {"@type": "ListItem", "position": 3, "name": art["title"], "item": url}]}
+    extra = (f'<meta property="article:published_time" content="{iso(pub)}">\n'
+             f'<meta property="article:author" content="{e(art["author"]["name"])}">\n'
+             f'<script type="application/ld+json">{_ld(ld)}</script>\n'
+             f'<script type="application/ld+json">{_ld(crumbs)}</script>')
+    if preview:
+        extra += '\n<meta name="robots" content="noindex">'
+    mins = art.get("reading_min", 1)
+    cover_html = f'<figure class="a-cover">{img_tag(cover, art["title"], sizes="(min-width:1240px) 1200px, 100vw", eager=True)}</figure>' if cover else ""
+    lead = f'<p class="a-lead">{t(art["lead"])}</p>' if art.get("lead") else ""
+    more_html = ""
+    if more:
+        cards = "".join(card(m, "m") for m in more[:2])
+        more_html = f'<section class="a-more"><h2>Ещё в&nbsp;блоге</h2><div class="a-more-list">{cards}</div></section>'
+    page_title = f"{title} — блог Актуалити"
+    body = f"""{head(page_title, desc, url, img_abs, "article", extra)}
+<body class="b-article">
+{HEADER}
+<main>
+<article class="a">
+  <header class="a-head">
+    <a class="a-back" href="/blog/">Блог</a>
+    <h1>{t(art["title"])}</h1>
+    {lead}
+    <p class="a-meta"><span>{e(art["author"]["name"])}</span><span><time datetime="{iso(pub)}">{ru_date(pub)}</time></span><span>{mins}&nbsp;{minutes_word(mins)} чтения</span></p>
+  </header>
+  {cover_html}
+  <div class="a-body">
+{render_blocks(art.get("blocks", []))}
+  </div>
+  <div id="read-end" data-slug="{e(slug)}"></div>
+</article>
+{CTA}
+{more_html}
+</main>
+{FOOTER}
+{"" if preview else READ_JS}
+</body>
+</html>"""
+    return body
+
+
+def card(a, kind="c"):
+    pub = a.get("published_at") or a.get("updated")
+    cover = a.get("cover")
+    sizes = "(min-width:1100px) 760px, 100vw" if kind == "f" else "(min-width:900px) 560px, 100vw"
+    pic = f'<div class="c-pic">{img_tag(cover, "", sizes=sizes, eager=(kind == "f"))}</div>' if cover else '<div class="c-pic c-pic-empty"></div>'
+    lead = f'<p>{t(a.get("lead"))}</p>' if a.get("lead") and kind != "m" else ""
+    mins = a.get("reading_min", 1)
+    return f"""<a class="card card-{kind}" href="/blog/{e(a['slug'])}/">{pic}<div class="c-txt"><h3>{t(a['title'])}</h3>{lead}<span class="c-meta">{ru_date(pub)} · {mins}&nbsp;{minutes_word(mins)}</span></div></a>"""
+
+
+def render_index(arts):
+    url = SITE + "/blog/"
+    desc = "Статьи Актуалити о сайтах для малого бизнеса: как держать цены, услуги и фото актуальными, собирать заявки и приводить клиентов из поиска."
+    if arts:
+        first, rest = arts[0], arts[1:]
+        feed = card(first, "f") + (f'<div class="b-grid">{"".join(card(a) for a in rest)}</div>' if rest else "")
+        main = f'<section class="b-feed">{feed}</section>'
+    else:
+        main = """<section class="b-empty">
+  <p class="b-empty-big">Первые статьи уже пишем</p>
+  <p>Расскажем, как сайт помогает продавать, когда цены, меню и&nbsp;услуги на&nbsp;нём всегда свежие. А&nbsp;пока можно посмотреть, как устроен наш кабинет.</p>
+  <a class="b-btn" href="/#cabinet">Посмотреть кабинет</a>
+</section>"""
+    ld = {"@context": "https://schema.org", "@type": "Blog", "name": "Блог Актуалити", "url": url,
+          "publisher": {"@type": "Organization", "name": "Актуалити", "url": SITE + "/"}}
+    extra = f'<script type="application/ld+json">{_ld(ld)}</script>'
+    return f"""{head("Блог Актуалити: сайты для малого бизнеса", desc, url, SITE + "/og-v3.png", "website", extra)}
+<body class="b-index">
+{HEADER}
+<main>
+<section class="b-hero">
+  <h1>Блог</h1>
+  <p>Пишем о&nbsp;сайтах, которые бизнес обновляет сам: цены, услуги, заявки и&nbsp;поиск.</p>
+</section>
+{main}
+{CTA if arts else ""}
+</main>
+{FOOTER}
+</body>
+</html>"""
+
+
+def render_sitemap(arts):
+    rows = [f"  <url><loc>{SITE}/blog/</loc><lastmod>{datetime.now(MSK).date().isoformat()}</lastmod></url>"]
+    for a in arts:
+        lm = datetime.fromtimestamp(a.get("updated") or a.get("published_at"), MSK).date().isoformat()
+        rows.append(f"  <url><loc>{SITE}/blog/{e(a['slug'])}/</loc><lastmod>{lm}</lastmod></url>")
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(rows) + "\n</urlset>\n"
