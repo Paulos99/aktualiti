@@ -1,13 +1,16 @@
 (function(){
  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  var S=[
-  {n:'Ресторан',o:'Меню всегда актуально',s:'Меню всегда актуально',i:'n-restaurant',p:'50% 55%'},
-  {n:'Кофейня',o:'Акции, сезонное меню, стоп-лист',s:'Акции, сезонное меню, стоп-лист',i:'n-coffee',p:'50% 50%'},
-  {n:'Бар',o:'Хиты и сезонные новинки',s:'Хиты и сезонные новинки',i:'n-bar',p:'0% 50%'},
-  {n:'Клуб',o:'Свежая афиша и фотоотчёты',s:'Свежая афиша и фотоотчёты',i:'n-club',p:'60% 50%'},
-  {n:'Музей',o:'Актуальное расписание и бронь',s:'Актуальное расписание и бронь',i:'n-museum',p:'35% 50%'},
   {n:'Автосервис',o:'Онлайн-запись и очередь',s:'Онлайн-запись и очередь',i:'n-auto',p:'50% 55%'},
-  {n:'Салон красоты',o:'Быстрая запись и портфолио',s:'Быстрая запись и портфолио',i:'n-salon',p:'50% 45%'}
+  {n:'Клуб',o:'Свежая афиша и фотоотчёты',s:'Свежая афиша и фотоотчёты',i:'n-club',p:'60% 50%'},
+  {n:'Магазин одежды',o:'Цены и наличие всегда свежие',s:'Цены и наличие всегда свежие',i:'n-shop',p:'50% 50%'},
+  {n:'Салон красоты',o:'Быстрая запись и портфолио',s:'Быстрая запись и портфолио',i:'n-salon',p:'50% 45%'},
+  {n:'Ресторан',o:'Меню и бронь стола',s:'Меню и бронь стола',i:'n-restaurant',p:'50% 55%'},
+  {n:'Фитнес-студия',o:'Расписание и абонементы',s:'Расписание и абонементы',i:'n-fitness',p:'50% 45%'},
+  {n:'Оптовая компания',o:'Каталог и прайс одной таблицей',s:'Каталог и прайс одной таблицей',i:'n-wholesale',p:'50% 50%'},
+  {n:'Музей',o:'Актуальное расписание и бронь',s:'Актуальное расписание и бронь',i:'n-museum',p:'35% 50%'},
+  {n:'Клиника',o:'Услуги, цены и запись к врачу',s:'Услуги, цены и запись к врачу',i:'n-clinic',p:'50% 50%'},
+  {n:'Бар',o:'Хиты и сезонные новинки',s:'Хиты и сезонные новинки',i:'n-bar',p:'0% 50%'}
  ];
  var NB='\u00a0';
  function nb(t){return t.replace(/(^|\s)(в|и|а|с|к|о|у|на|не|по|за|из|от|до|для|без)\s/gi,function(m,a,b){return a+b+NB;});}
@@ -19,7 +22,7 @@
  function src(k){return 'assets/img/'+S[k].i+(small?'-s':'')+'.webp';}
  function idle(f){(window.requestIdleCallback||function(g){setTimeout(g,1500);})(f,{timeout:3000});}
  window.addEventListener('load',function(){idle(function(){S.forEach(function(s,k){if(k){var im=new Image();im.src=src(k);}});});});
- var cur=0,busy=false,timer=null,paused=false;
+ var cur=0,busy=false,timer=null,paused=false,firstHold=true;
  function mk(k){var d=document.createElement('div');d.className='slide';var im=document.createElement('img');im.src=src(k);im.decoding='async';im.alt=S[k].n;im.style.objectPosition=S[k].p;d.appendChild(im);return d;}
  var first=mk(0);first.classList.add('cur','first');first.querySelector('img').fetchPriority='high';win.appendChild(first);
  document.fonts.ready.then(function(){pv.innerHTML=html(cur);});
@@ -38,7 +41,7 @@
  function go(k){
   if(busy)return;k=(k+S.length)%S.length;if(k===cur)return;
   var old=win.querySelector('.slide.cur');var n=mk(k);
-  busy=true;n.classList.add('in');
+  firstHold=false;busy=true;n.classList.add('in');
   win.appendChild(n);
   requestAnimationFrame(function(){requestAnimationFrame(function(){n.classList.add('show');});});
   setTimeout(function(){if(old&&old.parentNode)old.parentNode.removeChild(old);n.classList.remove('in','show');n.classList.add('cur');busy=false;},reduce?280:1130);
@@ -46,7 +49,7 @@
   restart();
  }
  var offscreen=false;
- function restart(){clearTimeout(timer);if(reduce||paused||offscreen||document.hidden)return;timer=setTimeout(function(){go(cur+1);},(lite?6000:3000)+1100);}
+ function restart(){clearTimeout(timer);if(reduce||paused||offscreen||document.hidden)return;timer=setTimeout(function(){go(cur+1);},firstHold?Math.max(2000,(reduce?1200:3750)+1100):2000); /* дальше слайд меняется раз в 2 с; отсчёт от начала перехода (1,13 с), переход успевает закончиться. Первый слайд держим дольше: окно «А» проявляется только к ~3,5 с */}
  if('IntersectionObserver' in window){new IntersectionObserver(function(es){offscreen=!es[0].isIntersecting;if(offscreen)clearTimeout(timer);else restart();},{threshold:.15}).observe(stage);}
  stage.addEventListener('mouseenter',function(){paused=true;clearTimeout(timer);});
  stage.addEventListener('mouseleave',function(){paused=false;restart();});
