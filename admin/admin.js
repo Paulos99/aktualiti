@@ -55,6 +55,8 @@ function route(){
   if((m=hs.match(/^#\/edit\/([a-f0-9]{12})/)))return viewEditor(m[1]);
   if(hs.indexOf("#/analytics")===0)return viewAnalytics();
   if(hs.indexOf("#/agent")===0)return viewAgent();
+  if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})/)))return viewBrief(m[1]);
+  if(hs.indexOf("#/briefs")===0)return viewBriefs();
   return viewList();
 }
 window.addEventListener("hashchange",route);
@@ -88,7 +90,9 @@ function viewSetup(token){
 
 /* ---------- каркас ---------- */
 function shell(tab){
-  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a></nav><div class="who"><span class="nm"><b>'+h(ME.name)+'</b></span><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
+  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a><a href="#/briefs"'+(tab==="br"?' class="on"':'')+'>Брифы<span class="tdot" id="brdot" hidden></span></a></nav><div class="who"><span class="nm"><b>'+h(ME.name)+'</b></span><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
+  briefsDot();
+  var on=$(".tabs a.on");if(on&&on.parentNode.scrollWidth>on.parentNode.clientWidth)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-60;
   $("#out").onclick=function(){api("POST","/auth/logout",{}).catch(function(){}).then(function(){setTok("");ME=null;go("#/login");});};
   return $("#pg");
 }
@@ -414,6 +418,65 @@ function viewAnalytics(){
   }).catch(function(e){$("#arts").innerHTML='<div class="note">'+(e.code==="no_metrika"?"Метрика пока не подключена к кабинету.":h(e.message))+'</div>';});
 }
 function fmtD(s){var d=new Date(s+"T12:00:00");return d.getDate()+" "+MONTHS[d.getMonth()];}
+
+/* ---------- брифы ---------- */
+var SITE_URL="https://aktuality.ru";
+function briefsDot(){api("GET","/briefs").then(function(d){var n=d.briefs.filter(function(b){return b.new;}).length;var e=$("#brdot");if(e){e.hidden=!n;e.textContent=n;}}).catch(function(){});}
+function dt(ts){return ts?date(ts)+" в "+time(ts):"";}
+var BST={empty:"Не заполнен",sent:"Отправлен",updated:"Обновлён"};
+function viewBriefs(){
+  document.title="Брифы — кабинет Актуалити";
+  var pg=shell("br");
+  pg.innerHTML='<div class="ph"><div><h1>Брифы</h1><p>Персональные страницы брифов для заказчиков</p></div></div><div class="load">Загружаем…</div>';
+  api("GET","/briefs").then(function(d){
+    $(".load",pg).remove();
+    if(!d.briefs.length){pg.appendChild(el('<div class="empty"><p class="big">Брифов пока нет</p></div>'));return;}
+    var list=el('<div class="bl"></div>');pg.appendChild(list);
+    list.innerHTML=d.briefs.map(function(b){var url=SITE_URL+b.page;
+      return '<div class="bi'+(b.new?" new":"")+'"><a class="bi-main" href="#/briefs/'+h(b.slug)+'"><div class="bi-t"><h3>'+nb(b.company)+'</h3>'+(b.new?'<span class="bnew">новый ответ</span>':"")+'</div>'+
+        '<div class="meta"><span>'+h(b.project||"")+'</span>'+(b.updated_at?'<span>'+(b.submits>1?"Обновлён ":"Отправлен ")+dt(b.updated_at)+'</span>':"")+(b.contact&&b.contact.name?'<span>'+h(b.contact.name)+'</span>':"")+'</div></a>'+
+        '<span class="bst '+b.status+'">'+BST[b.status]+'</span><div class="bi-acts"><a class="btn" href="'+h(url)+'" target="_blank" rel="noopener">Открыть бриф</a><button class="btn" data-copy="'+h(url)+'">Скопировать ссылку</button></div></div>';}).join("");
+    $$("[data-copy]",list).forEach(function(b){b.onclick=function(){copy(b.dataset.copy,b);};});
+    briefsDot();
+  }).catch(function(e){toast(e.message,true);});
+}
+function fileUrl(slug,id){return api("GET","/briefs/"+slug+"/files/"+id).then(function(d){var bin=atob(d.data);var a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:d.type}));});}
+function ansHtml(f,v,slug){
+  if(v==null||v===""||(Array.isArray(v)&&!v.length))return '<span class="none">—</span>';
+  if(typeof v==="string")return '<span class="txt">'+nb(v).replace(/\n/g,"<br>")+'</span>';
+  if(f.type==="files"||v.every(function(x){return x&&typeof x==="object"&&x.id&&x.kind;}))
+    return '<div class="bfiles">'+v.map(function(x){return '<a class="bfile" href="#" data-file="'+h(x.id)+'" data-name="'+h(x.name||"file")+'"><span class="bthumb" data-thumb="'+h(x.id)+'"></span><span>'+h(x.name||"файл")+'</span></a>';}).join("")+'</div>';
+  if(f.type==="groups")return '<ol class="bgrp">'+v.map(function(g){return '<li><b>'+nb(g.name||"Без названия")+'</b>'+(g.desc?'<span>'+nb(g.desc)+'</span>':"")+(g.photo?'<small>'+h(g.photo)+'</small>':"")+'</li>';}).join("")+'</ol>';
+  if(f.type==="blocks"){var k=0;return '<ol class="bblk">'+v.map(function(b){if(b.on)k++;return '<li class="'+(b.on?"":"off")+'"><i>'+(b.on?k:"")+'</i><span>'+nb(b.name||"")+'</span>'+(b.on?"":'<small>не нужен</small>')+'</li>';}).join("")+'</ol>';}
+  if(v.every(function(x){return typeof x==="string";}))return f.type==="list"?'<ul class="blist">'+v.map(function(x){return '<li>'+nb(x)+'</li>';}).join("")+'</ul>':'<div class="btags">'+v.map(function(x){return '<span>'+nb(x)+'</span>';}).join("")+'</div>';
+  return '<span class="txt">'+h(JSON.stringify(v))+'</span>';
+}
+function viewBrief(slug){
+  document.title="Бриф — кабинет Актуалити";
+  var pg=shell("br");pg.innerHTML='<div class="load">Загружаем…</div>';
+  api("GET","/briefs/"+slug).then(function(d){
+    var b=d.brief,url=SITE_URL+b.page,A=d.answers||{};
+    var known={};var secs=(d.sections&&d.sections.length)?d.sections:[];
+    var body="";
+    if(b.status==="empty")body='<div class="empty"><p class="big">Заказчик ещё не отправил бриф</p><p>Отправьте ему ссылку на&nbsp;страницу брифа. Когда он&nbsp;нажмёт «Сохранить и&nbsp;отправить», ответы появятся здесь.</p></div>';
+    else{
+      var used={};
+      body=secs.map(function(s,i){var rows=s.fields.map(function(f){used[f.id]=1;return '<div class="ba"><div class="ba-l">'+nb(f.label)+'</div><div class="ba-v">'+ansHtml(f,A[f.id],slug)+'</div></div>';}).join("");
+        return '<section class="bs"><div class="bs-h"><span>'+("0"+(i+1)).slice(-2)+'</span><h2>'+nb(s.title)+'</h2></div><div class="bs-b">'+rows+'</div></section>';}).join("");
+      var extra=Object.keys(A).filter(function(k){return !used[k];});
+      if(extra.length)body+='<section class="bs"><div class="bs-h"><h2>Другие ответы</h2></div><div class="bs-b">'+extra.map(function(k){return '<div class="ba"><div class="ba-l">'+h(k)+'</div><div class="ba-v">'+ansHtml({id:k},A[k],slug)+'</div></div>';}).join("")+'</div></section>';
+    }
+    var hist=(d.history||[]).length>1?'<p class="bhist">Отправок: '+d.history.length+'. Первая '+dt(d.history[0].at)+', последняя '+dt(d.history[d.history.length-1].at)+'.</p>':"";
+    pg.innerHTML='<a class="bback" href="#/briefs">← Все брифы</a><div class="ph bph"><div><h1>'+nb(b.company)+'</h1><p><span class="bst '+b.status+'">'+BST[b.status]+'</span>'+(b.updated_at?' <span>'+(b.submits>1?"обновлён ":"отправлен ")+dt(b.updated_at)+'</span>':"")+'</p></div>'+
+      '<div class="ph-acts"><a class="btn" href="'+h(url)+'" target="_blank" rel="noopener">Открыть бриф</a><button class="btn" id="bcopy">Скопировать ссылку</button>'+(b.status!=="empty"?'<button class="btn dark" id="bdl">Скачать JSON</button><button class="btn quiet danger" id="bdel">Очистить ответы</button>':"")+'</div></div>'+
+      '<p class="burl">'+h(url)+'</p>'+hist+'<div class="bview">'+body+'</div>';
+    $("#bcopy").onclick=function(){copy(url,this);};
+    if($("#bdl"))$("#bdl").onclick=function(){download("brief-"+slug+".json",JSON.stringify({company:b.company,slug:slug,status:b.status,submitted_at:b.submitted_at,updated_at:b.updated_at,history:d.history,sections:d.sections,answers:A},null,2));};
+    if($("#bdel"))$("#bdel").onclick=function(){confirmBox("Очистить ответы?","Бриф снова станет «не заполнен», загруженные файлы удалятся.","Очистить").then(function(ok){if(!ok)return;api("DELETE","/briefs/"+slug+"/answers").then(function(){toast("Ответы удалены");viewBrief(slug);}).catch(function(e){toast(e.message,true);});});};
+    $$("[data-thumb]").forEach(function(t){fileUrl(slug,t.dataset.thumb).then(function(u){var a=t.parentNode;{var im=new Image();im.onload=function(){t.style.backgroundImage="url("+u+")";};im.src=u;a.href=u;a.download=a.dataset.name;}}).catch(function(){});});
+    if(b.new)api("POST","/briefs/"+slug+"/seen",{}).then(briefsDot).catch(function(){});
+  }).catch(function(e){pg.innerHTML='<div class="note">'+h(e.message)+'</div>';});
+}
 
 route();
 })();

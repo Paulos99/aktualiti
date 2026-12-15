@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 import article_json as aj
 import auth
+import briefs
 import content
 import images
 import mcp
@@ -162,6 +163,29 @@ def route(st, method, path, headers, q, event, origin, ip):
     if path == "/health":
         return _resp(200, {"ok": True}, origin)
 
+    # --- брифы заказчиков: публичная отправка ---
+    mb = m(r"^/public/briefs/([a-z0-9-]{3,61})(/file)?$", path)
+    if mb and method == "POST":
+        b = briefs.find(st, DATA, mb.group(1))
+        if not b:
+            raise HttpError(404, "Такого брифа нет")
+        raw = event.get("body") or ""
+        if len(raw) > (briefs.MAX_FILE * 4 // 3 + 4096 if mb.group(2) else briefs.MAX_BODY * 2):
+            raise HttpError(413, "Слишком большой запрос")
+        upload = bool(mb.group(2))
+        if not briefs.rate_ok(st, DATA, ip, "up" if upload else "sub", briefs.RATE_UPLOAD if upload else briefs.RATE_SUBMIT):
+            raise HttpError(429, "Слишком много запросов. Попробуйте через час.")
+        d = _body(event)
+        code, out = briefs.upload(st, DATA, b, d) if upload else briefs.submit(st, DATA, b, d)
+        return _resp(code, out, origin)
+    mb = m(r"^/public/briefs/([a-z0-9-]{3,61})$", path)
+    if mb and method == "GET":
+        b = briefs.find(st, DATA, mb.group(1))
+        if not b:
+            raise HttpError(404, "Такого брифа нет")
+        rec = get_json(st, DATA, f"briefs/answers/{b['slug']}") or {}
+        return _resp(200, {"company": b["company"], "submitted": bool(rec.get("submits")), "updated_at": rec.get("updated_at")}, origin)
+
     # --- дальше только со входом ---
     tok = _get_token(headers)
     user = auth.get_session_user(st, tok)
@@ -238,6 +262,27 @@ def route(st, method, path, headers, q, event, origin, ip):
         return _resp(200, {"html": render.render_article(art, others[:2], preview=True)}, origin)
     if path == "/images" and method == "POST":
         return _resp(200, upload_image(st, _body(event)), origin)
+    if path == "/briefs" and method == "GET":
+        return _resp(200, {"briefs": briefs.list_briefs(st, DATA)}, origin)
+    mf = m(r"^/briefs/([a-z0-9-]{3,61})/files/([a-f0-9]{16})$", path)
+    if mf and method == "GET":
+        f = briefs.get_file(st, DATA, mf.group(1), mf.group(2))
+        if not f:
+            raise HttpError(404, "Файл не найден")
+        return _resp(200, {"type": f[1], "data": base64.b64encode(f[0]).decode()}, origin)
+    mbr = m(r"^/briefs/([a-z0-9-]{3,61})(/seen|/answers)?$", path)
+    if mbr:
+        b = briefs.find(st, DATA, mbr.group(1))
+        if not b:
+            raise HttpError(404, "Бриф не найден")
+        if method == "GET" and not mbr.group(2):
+            return _resp(200, briefs.get_brief(st, DATA, b), origin)
+        if method == "POST" and mbr.group(2) == "/seen":
+            briefs.mark_seen(st, DATA, b["slug"])
+            return _resp(200, {"ok": True}, origin)
+        if method == "DELETE" and mbr.group(2) == "/answers":
+            briefs.delete_answers(st, DATA, b["slug"])
+            return _resp(200, {"ok": True}, origin)
     if path == "/analytics/site" and method == "GET":
         return _resp(200, metrika.site_summary(_days(q)), origin)
     if path == "/analytics/articles" and method == "GET":
