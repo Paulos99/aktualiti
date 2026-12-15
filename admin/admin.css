@@ -250,7 +250,7 @@ textarea.inp{resize:vertical;min-height:90px;line-height:1.5}
 .snip-code pre{margin:0;padding:18px 20px;overflow-x:auto;font-size:13px;line-height:1.55;white-space:pre}
 .snip-code .btn{position:absolute;top:10px;right:10px;min-height:34px;padding:6px 14px;font-size:13px;background:rgba(255,255,255,.12);color:#fff}
 .snip-code .btn:hover{background:rgba(255,255,255,.22)}
-@media (max-width:640px){.ag{grid-template-columns:1fr;gap:4px}.ag-n{font-size:26px}.snip-code pre{padding:16px}.snip-code .btn{position:static;margin:0 14px 14px}}
+@media (max-width:640px){.ag{grid-template-columns:minmax(0,1fr);gap:4px}.ag-n{font-size:26px}.snip-code pre{padding:16px}.snip-code .btn{position:static;margin:0 14px 14px}}
 
 /* редактор: вопросы, призыв, alt */
 .blk.img .alt-in{width:100%;margin-top:2px;border:0;background:none;outline:none;color:var(--faint);font-size:14px}
@@ -280,3 +280,4 @@ textarea.inp{resize:vertical;min-height:90px;line-height:1.5}
 .tb-acts{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
 .tb-acts .btn{min-height:34px;padding:6px 10px;font-size:13px;color:var(--mute)}
 .blk.table .cap{width:100%;margin-top:6px;border:0;background:none;outline:none;color:var(--mute);font-size:15px}
+@media (max-width:640px){.bar{gap:8px;padding:0 12px}.tabs a{padding:0 8px}}
