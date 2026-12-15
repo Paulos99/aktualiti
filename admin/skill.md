@@ -5,7 +5,168 @@ description: Пишет SEO-статьи для блога aktuality.ru с ка�
 
 # Статьи для блога Актуалити
 
-Ты пишешь статьи для блога https://aktuality.ru/blog/ и сдаёшь их черновиком. Публикует статью человек в кабинете, после проверки. Ниже: о нас, читатели, тема, структура, стиль, SEO, картинки, формат JSON и два способа сдать статью.
+Ты пишешь статьи для блога https://aktuality.ru/blog/ и сдаёшь их черновиком. Публикует статью человек в кабинете, после проверки. Ниже: как подключиться к кабинету, о нас, читатели, тема, структура, стиль, SEO, картинки, формат JSON и два способа сдать статью.
+
+## Подключение к кабинету
+
+Сделай это один раз, до первой статьи. Человек даёт тебе этот файл и личный токен, дальше ты подключаешься сам. Если что-то нужно сделать руками (задать переменную, перезапустить программу), коротко объясни человеку, что нажать.
+
+**Адрес MCP-сервера блога:** https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp
+Транспорт: Streamable HTTP (JSON-RPC 2.0 через POST, ответы обычным JSON). Имя сервера: aktuality.
+
+**Авторизация:** в каждом запросе заголовок
+
+```
+Authorization: Bearer akt_…
+```
+
+**Токен.**
+- Токен выглядит как akt_ и длинная строка. Каждый сотрудник создаёт свой в кабинете aktuality.ru/admin, вкладка «Агент».
+- Если токен тебе не дали, попроси его у человека. Без токена сервер отвечает 401.
+- Храни токен в переменной окружения AKTUALITY_TOKEN или в настройках MCP-клиента. Не пиши его в статьи, JSON-файлы, коммиты, AGENTS.md и сообщения в общие чаты.
+- Сервер ответил 401 с токеном, который раньше работал: токен отозван или выпущен новый. Попроси у человека новый.
+
+### OpenAI Codex (CLI, расширение для IDE, приложение)
+
+Это основной способ. CLI, расширение и приложение Codex читают общие настройки из ~/.codex/config.toml (на Windows %USERPROFILE%\.codex\config.toml), поэтому подключить сервер достаточно один раз.
+
+**1. Положи этот файл как навык.** Навык Codex это папка с файлом SKILL.md. Для всех проектов пользователя:
+
+- macOS и Linux: ~/.agents/skills/aktuality-blog-articles/SKILL.md
+- Windows: %USERPROFILE%\.agents\skills\aktuality-blog-articles\SKILL.md
+
+Только для одного проекта: .agents/skills/aktuality-blog-articles/SKILL.md в корне репозитория. Файл переименуй в SKILL.md, содержимое не меняй.
+
+**2. Задай токен в переменной окружения AKTUALITY_TOKEN.**
+
+macOS: для терминала добавь строку в ~/.zshrc и открой новый терминал:
+
+```bash
+export AKTUALITY_TOKEN="akt_ТОКЕН"
+```
+
+Приложение Codex, запущенное из Dock, не читает ~/.zshrc. Для него выполни ещё:
+
+```bash
+launchctl setenv AKTUALITY_TOKEN "akt_ТОКЕН"
+```
+
+Windows (PowerShell), переменная сохранится для всех новых окон и программ:
+
+```powershell
+setx AKTUALITY_TOKEN "akt_ТОКЕН"
+```
+
+После setx закрой и заново открой терминал или IDE: уже открытые окна новую переменную не видят.
+
+**3. Добавь сервер.** Командой:
+
+```bash
+codex mcp add aktuality --url https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp --bearer-token-env-var AKTUALITY_TOKEN
+```
+
+Или вручную в ~/.codex/config.toml:
+
+```toml
+[mcp_servers.aktuality]
+url = "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp"
+bearer_token_env_var = "AKTUALITY_TOKEN"
+```
+
+Если переменную окружения задать не получается, можно указать токен прямо в config.toml вместо строки bearer_token_env_var. Это хуже: токен будет лежать в файле открытым текстом.
+
+```toml
+[mcp_servers.aktuality]
+url = "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp"
+http_headers = { Authorization = "Bearer akt_ТОКЕН" }
+```
+
+**4. Перезапусти Codex.** Закрой и снова открой CLI, IDE с расширением или приложение: настройки, навыки и переменные окружения подхватываются при запуске.
+
+**5. Проверь подключение.** В терминале codex mcp list должен показать сервер aktuality. Внутри Codex команда /mcp покажет его инструменты. Навык виден в /skills, вызвать его можно через $aktuality-blog-articles.
+
+### Cursor
+
+Файл .cursor/mcp.json в проекте или ~/.cursor/mcp.json:
+
+```json
+{
+  "mcpServers": {
+    "aktuality": {
+      "url": "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp",
+      "headers": { "Authorization": "Bearer ${env:AKTUALITY_TOKEN}" }
+    }
+  }
+}
+```
+
+Если ${env:…} в твоей версии Cursor не работает, впиши токен вместо ${env:AKTUALITY_TOKEN} прямо в этот файл. Такой файл не коммить.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http aktuality https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp --header "Authorization: Bearer $AKTUALITY_TOKEN"
+```
+
+### Claude Desktop
+
+Нужен Node.js. Открой файл claude_desktop_config.json (Настройки → Developer → Edit Config), после правки перезапусти приложение:
+
+```json
+{
+  "mcpServers": {
+    "aktuality": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp", "--header", "Authorization:${AKT_AUTH}"],
+      "env": { "AKT_AUTH": "Bearer akt_ТОКЕН" }
+    }
+  }
+}
+```
+
+### Общий mcp.json и другие клиенты
+
+Любому клиенту, который понимает Streamable HTTP (VS Code, Windsurf, Cline и другим), нужны три вещи: адрес, тип http и заголовок Authorization. Общий вид:
+
+```json
+{
+  "mcpServers": {
+    "aktuality": {
+      "type": "http",
+      "url": "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp",
+      "headers": { "Authorization": "Bearer akt_ТОКЕН" }
+    }
+  }
+}
+```
+
+Если клиент умеет только stdio, подключай через мост mcp-remote, как в примере для Claude Desktop.
+
+### Проверка подключения в любом клиенте
+
+1. Список инструментов (tools/list) должен вернуть: get_guide, get_article_schema, list_site_pages, list_articles, get_article, validate_article, create_draft, update_draft, upload_image.
+2. Вызови get_guide: он вернёт свежую версию этого файла. Если она отличается от твоей, работай по ней.
+
+### Если клиент не умеет MCP
+
+Вызывай тот же адрес прямыми POST-запросами JSON-RPC. Сессия не нужна, каждый запрос самостоятельный:
+
+```bash
+URL=https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp
+H='Content-Type: application/json'
+
+# список инструментов
+curl -s -X POST "$URL" -H "$H" -H "Authorization: Bearer $AKTUALITY_TOKEN" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+# черновик из файла article.json
+curl -s -X POST "$URL" -H "$H" -H "Authorization: Bearer $AKTUALITY_TOKEN" \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"create_draft\",\"arguments\":{\"article\":$(cat article.json)}}}"
+```
+
+Ответ лежит в result.content[0].text (JSON). Если result.isError равен true, исправь поля по errors[].path и повтори. Ссылку на черновик (edit_url) отдай человеку.
+
+Нет ни MCP, ни доступа к сети: собери статью в файл .json и отдай человеку. Он загрузит его в кабинете кнопкой «Создать из JSON» (подробнее в разделе «Как сдать статью»).
 
 ## Кто мы
 
@@ -310,7 +471,7 @@ description: Пишет SEO-статьи для блога aktuality.ru с ка�
 
 ### Способ 1. Через MCP
 
-Подходит, если к тебе подключён MCP-сервер блога (aktuality-blog).
+Подходит, если ты подключился к MCP-серверу блога по разделу «Подключение к кабинету» или вызываешь его прямыми запросами.
 
 1. get_guide: эти правила.
 2. list_site_pages: страницы и статьи для внутренних ссылок. list_articles: что уже написано.

@@ -335,32 +335,32 @@ function importJson(){
 }
 
 /* ---------- агент ---------- */
-var CLIENTS=[["cursor","Cursor"],["code","Claude Code"],["desktop","Claude Desktop"],["any","Другой клиент"]];
-var agentClient="cursor";
+var CLIENTS=[["codex","Codex"],["cursor","Cursor"],["code","Claude Code"],["desktop","Claude Desktop"],["any","Другой клиент"]];
+var agentClient="codex";
 function snippet(kind,url,tok){var auth="Bearer "+tok;
-  if(kind==="cursor")return {file:"Файл .cursor/mcp.json в проекте или ~/.cursor/mcp.json",code:JSON.stringify({mcpServers:{"aktuality-blog":{url:url,headers:{Authorization:auth}}}},null,2)};
-  if(kind==="code")return {file:"Команда в терминале",code:'claude mcp add --transport http aktuality-blog '+url+' --header "Authorization: '+auth+'"'};
-  if(kind==="desktop")return {file:"Файл claude_desktop_config.json (Настройки → Developer → Edit Config), нужен Node.js",code:JSON.stringify({mcpServers:{"aktuality-blog":{command:"npx",args:["-y","mcp-remote",url,"--header","Authorization:$"+"{AKT_TOKEN}"],env:{AKT_TOKEN:auth}}}},null,2)};
-  return {file:"Общий mcp.json: подходит клиентам с поддержкой Streamable HTTP",code:JSON.stringify({mcpServers:{"aktuality-blog":{type:"http",url:url,headers:{Authorization:auth}}}},null,2)};}
+  if(kind==="codex")return {file:"Файл ~/.codex/config.toml (токен лучше держать в переменной окружения AKTUALITY_TOKEN, подробно в skill.md)",code:'[mcp_servers.aktuality]\nurl = "'+url+'"\nbearer_token_env_var = "AKTUALITY_TOKEN"\n\n# или командой:\n# codex mcp add aktuality --url '+url+' --bearer-token-env-var AKTUALITY_TOKEN'};
+  if(kind==="cursor")return {file:"Файл .cursor/mcp.json в проекте или ~/.cursor/mcp.json",code:JSON.stringify({mcpServers:{"aktuality":{url:url,headers:{Authorization:auth}}}},null,2)};
+  if(kind==="code")return {file:"Команда в терминале",code:'claude mcp add --transport http aktuality '+url+' --header "Authorization: '+auth+'"'};
+  if(kind==="desktop")return {file:"Файл claude_desktop_config.json (Настройки → Developer → Edit Config), нужен Node.js",code:JSON.stringify({mcpServers:{"aktuality":{command:"npx",args:["-y","mcp-remote",url,"--header","Authorization:$"+"{AKT_AUTH}"],env:{AKT_AUTH:auth}}}},null,2)};
+  return {file:"Общий mcp.json: подходит клиентам с поддержкой Streamable HTTP",code:JSON.stringify({mcpServers:{"aktuality":{type:"http",url:url,headers:{Authorization:auth}}}},null,2)};}
 function viewAgent(){
   document.title="Агент — кабинет Актуалити";
   var pg=shell("ag");
-  pg.innerHTML='<div class="ph"><div><h1>Агент</h1><p>ИИ-агент пишет статьи и&nbsp;сохраняет их черновиками. Публикуете вы.</p></div></div><div id="ag"><p class="load">Загружаем…</p></div>';
+  pg.innerHTML='<div class="ph"><div><h1>Агент</h1><p>Два шага, и&nbsp;ИИ-агент сам пишет статьи в&nbsp;блог черновиками. Подходит Codex и&nbsp;другие агенты. Публикуете вы.</p></div></div><div id="ag"><p class="load">Загружаем…</p></div>';
   api("GET","/agent").then(function(d){drawAgent(d,null);}).catch(function(e){$("#ag").innerHTML='<div class="note">'+h(e.message)+'</div>';});
 }
 function drawAgent(d,secret){
   var t=d.token,url=d.mcp_url,box=$("#ag");if(!box)return;
   var tokHtml;
-  if(secret)tokHtml='<div class="secret"><code id="sec">'+h(secret)+'</code><button class="btn dark" id="cps">Скопировать</button></div><p class="warn">Токен показываем один раз. Сохраните его в&nbsp;настройках агента: потом в&nbsp;кабинете его не&nbsp;увидеть. Не&nbsp;пересылайте токен в&nbsp;общие чаты.</p>';
-  else if(t.active)tokHtml='<p class="tk">Токен выдан '+date(t.created)+', заканчивается на&nbsp;<code>…'+h(t.hint)+'</code>. '+(t.last_used?"Агент заходил "+date(t.last_used)+" в "+time(t.last_used)+".":"Агент ещё не&nbsp;подключался.")+'</p><div class="acts-row"><button class="btn" id="renew">Выпустить новый</button><button class="btn danger" id="revoke">Отозвать</button></div>';
-  else tokHtml='<p class="tk">Токена пока нет. Он нужен, чтобы агент подключился к&nbsp;блогу от&nbsp;вашего имени.</p><button class="btn primary" id="mktok">Создать токен</button>';
+  if(secret)tokHtml='<div class="secret"><code id="sec">'+h(secret)+'</code><button class="btn dark" id="cps">Скопировать</button></div><p class="warn">Токен показываем один раз. Сразу передайте его агенту вместе с&nbsp;файлом skill.md: потом в&nbsp;кабинете его не&nbsp;увидеть. Не&nbsp;пересылайте токен в&nbsp;общие чаты.</p>';
+  else if(t.active)tokHtml='<p class="tk">Токен выдан '+date(t.created)+', заканчивается на&nbsp;<code>…'+h(t.hint)+'</code>. '+(t.last_used?"Агент заходил "+date(t.last_used)+" в "+time(t.last_used)+".":"Агент ещё не&nbsp;подключался.")+' Потеряли токен? Выпустите новый, старый перестанет работать.</p><div class="acts-row"><button class="btn" id="renew">Выпустить новый</button><button class="btn danger" id="revoke">Отозвать</button></div>';
+  else tokHtml='<p class="tk">Токен нужен, чтобы агент подключился к&nbsp;блогу от&nbsp;вашего имени.</p><button class="btn primary" id="mktok">Создать токен</button>';
   box.innerHTML=
-    '<section class="ag"><span class="ag-n">1</span><div><h2>Навык для агента</h2><p>Файл skill.md учит агента писать статьи для блога: о&nbsp;чём и&nbsp;для кого, каким языком, как с&nbsp;SEO и&nbsp;картинками, и&nbsp;как оформить статью в&nbsp;JSON. Отправьте файл своему агенту или положите в&nbsp;его папку навыков.</p><div class="acts-row"><a class="btn dark" href="/admin/skill.md" download="aktuality-blog-skill.md">Скачать skill.md</a><a class="btn" href="/admin/article.example.json" download="primer-stati.json">Пример статьи</a><a class="btn" href="/admin/article.schema.json" download="article.schema.json">Схема JSON</a></div></div></section>'+
-    '<section class="ag"><span class="ag-n">2</span><div><h2>Личный токен</h2>'+tokHtml+'</div></section>'+
-    '<section class="ag"><span class="ag-n">3</span><div><h2>Подключение по&nbsp;MCP</h2><p>Адрес сервера блога:</p><div class="secret"><code>'+h(url)+'</code><button class="btn" id="cpu">Скопировать</button></div>'+
+    '<section class="ag"><span class="ag-n">1</span><div><h2>Скачайте навык для агента</h2><p>В&nbsp;файле skill.md правила статей, SEO, картинки, формат JSON и&nbsp;инструкция, как агенту подключиться к&nbsp;кабинету: для Codex, Cursor, Claude и&nbsp;других.</p><div class="acts-row"><a class="btn dark" href="/admin/skill.md" download="aktuality-blog-skill.md">Скачать skill.md</a></div></div></section>'+
+    '<section class="ag"><span class="ag-n">2</span><div><h2>Создайте токен и&nbsp;отдайте агенту вместе с&nbsp;файлом</h2>'+tokHtml+'<p class="hint">Напишите агенту, например в&nbsp;Codex: «Установи навык из&nbsp;skill.md и&nbsp;подключись к&nbsp;кабинету, вот мой токен». Дальше он всё сделает сам: если нужно что-то нажать или перезапустить, подскажет. Статьи он сохраняет черновиками и&nbsp;присылает ссылку, публикуете вы.</p></div></section>'+
+    '<details class="ag-more"><summary>Для ручной настройки</summary><div class="ag-more-in"><p>Адрес сервера блога:</p><div class="secret"><code>'+h(url)+'</code><button class="btn" id="cpu">Скопировать</button></div>'+
       '<div class="seg cl" id="cl">'+CLIENTS.map(function(c){return '<button data-c="'+c[0]+'"'+(c[0]===agentClient?' class="on"':'')+'>'+c[1]+'</button>';}).join("")+'</div><p class="file" id="sf"></p><div class="snip-code"><pre id="sc"></pre><button class="btn" id="cpc">Скопировать</button></div>'+
-      '<p class="hint">'+(secret?"В&nbsp;настройки уже подставлен ваш новый токен.":"Вместо ВАШ_ТОКЕН вставьте токен из&nbsp;шага 2.")+' После подключения у&nbsp;агента появятся инструменты блога: правила, страницы сайта для ссылок, проверка статьи, черновики и&nbsp;загрузка картинок. Публикации среди них нет, её делаете вы.</p></div></section>'+
-    '<section class="ag"><span class="ag-n">4</span><div><h2>Без MCP</h2><p>Агент может прислать готовый файл .json. Загрузите его в&nbsp;разделе «Статьи» кнопкой «Создать из&nbsp;JSON»: кабинет проверит файл, покажет превью и&nbsp;сохранит черновик.</p><a class="btn" href="#/">К&nbsp;статьям</a></div></section>';
+      '<p>Без MCP: попросите агента собрать статью в&nbsp;файл .json и&nbsp;загрузите его во&nbsp;вкладке «Статьи» кнопкой «Создать из&nbsp;JSON».</p></div></details>';
   function drawSnip(){var sn=snippet(agentClient,url,secret||"ВАШ_ТОКЕН");$("#sf").textContent=sn.file;$("#sc").textContent=sn.code;$$("#cl button").forEach(function(b){b.classList.toggle("on",b.dataset.c===agentClient);});}
   drawSnip();
   $("#cl").onclick=function(e){if(e.target.dataset.c){agentClient=e.target.dataset.c;drawSnip();}};
