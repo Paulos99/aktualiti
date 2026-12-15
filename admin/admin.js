@@ -55,6 +55,8 @@ function route(){
   if((m=hs.match(/^#\/edit\/([a-f0-9]{12})/)))return viewEditor(m[1]);
   if(hs.indexOf("#/analytics")===0)return viewAnalytics();
   if(hs.indexOf("#/agent")===0)return viewAgent();
+  if(hs.indexOf("#/briefs/new")===0)return AKT.briefBuilder();
+  if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})\/edit/)))return AKT.briefBuilder(m[1]);
   if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})/)))return viewBrief(m[1]);
   if(hs.indexOf("#/briefs")===0)return viewBriefs();
   return viewList();
@@ -427,10 +429,10 @@ var BST={empty:"Не заполнен",sent:"Отправлен",updated:"Обн
 function viewBriefs(){
   document.title="Брифы — кабинет Актуалити";
   var pg=shell("br");
-  pg.innerHTML='<div class="ph"><div><h1>Брифы</h1><p>Персональные страницы брифов для заказчиков</p></div></div><div class="load">Загружаем…</div>';
+  pg.innerHTML='<div class="ph"><div><h1>Брифы</h1><p>Персональные страницы брифов для заказчиков</p></div><div class="ph-acts"><a class="btn primary" href="#/briefs/new">+ Новый бриф</a></div></div><div class="load">Загружаем…</div>';
   api("GET","/briefs").then(function(d){
     $(".load",pg).remove();
-    if(!d.briefs.length){pg.appendChild(el('<div class="empty"><p class="big">Брифов пока нет</p></div>'));return;}
+    if(!d.briefs.length){pg.appendChild(el('<div class="empty"><p class="big">Брифов пока нет</p><p>Нажмите «Новый бриф», чтобы собрать бриф для клиента.</p></div>'));return;}
     var list=el('<div class="bl"></div>');pg.appendChild(list);
     list.innerHTML=d.briefs.map(function(b){var url=SITE_URL+b.page;
       return '<div class="bi'+(b.new?" new":"")+'"><a class="bi-main" href="#/briefs/'+h(b.slug)+'"><div class="bi-t"><h3>'+nb(b.company)+'</h3>'+(b.new?'<span class="bnew">новый ответ</span>':"")+'</div>'+
@@ -469,14 +471,16 @@ function viewBrief(slug){
     var hist=(d.history||[]).length>1?'<p class="bhist">Отправок: '+d.history.length+'. Первая '+dt(d.history[0].at)+', последняя '+dt(d.history[d.history.length-1].at)+'.</p>':"";
     pg.innerHTML='<a class="bback" href="#/briefs">← Все брифы</a><div class="ph bph"><div><h1>'+nb(b.company)+'</h1><p><span class="bst '+b.status+'">'+BST[b.status]+'</span>'+(b.updated_at?' <span>'+(b.submits>1?"обновлён ":"отправлен ")+dt(b.updated_at)+'</span>':"")+'</p></div>'+
       '<div class="ph-acts"><a class="btn" href="'+h(url)+'" target="_blank" rel="noopener">Открыть бриф</a><button class="btn" id="bcopy">Скопировать ссылку</button>'+(b.status!=="empty"?'<button class="btn dark" id="bdl">Скачать JSON</button><button class="btn quiet danger" id="bdel">Очистить ответы</button>':"")+'</div></div>'+
-      '<p class="burl">'+h(url)+'</p>'+hist+'<div class="bview">'+body+'</div>';
+      (b.custom?'<div class="ph-acts bmanage"><a class="btn" href="#/briefs/'+h(slug)+'/edit">Изменить вопросы</a><button class="btn quiet danger" id="bdrop">Удалить бриф</button></div>':"")+'<p class="burl">'+h(url)+'</p>'+hist+'<div class="bview">'+body+'</div>';
     $("#bcopy").onclick=function(){copy(url,this);};
     if($("#bdl"))$("#bdl").onclick=function(){download("brief-"+slug+".json",JSON.stringify({company:b.company,slug:slug,status:b.status,submitted_at:b.submitted_at,updated_at:b.updated_at,history:d.history,sections:d.sections,answers:A},null,2));};
     if($("#bdel"))$("#bdel").onclick=function(){confirmBox("Очистить ответы?","Бриф снова станет «не заполнен», загруженные файлы удалятся.","Очистить").then(function(ok){if(!ok)return;api("DELETE","/briefs/"+slug+"/answers").then(function(){toast("Ответы удалены");viewBrief(slug);}).catch(function(e){toast(e.message,true);});});};
     $$("[data-thumb]").forEach(function(t){fileUrl(slug,t.dataset.thumb).then(function(u){var a=t.parentNode;{var im=new Image();im.onload=function(){t.style.backgroundImage="url("+u+")";};im.src=u;a.href=u;a.download=a.dataset.name;}}).catch(function(){});});
+    if($("#bdrop"))$("#bdrop").onclick=function(){confirmBox("Удалить бриф?","Ссылка на бриф перестанет открываться, ответы клиента и загруженные файлы тоже удалятся.","Удалить").then(function(ok){if(!ok)return;api("DELETE","/briefs/"+slug).then(function(){toast("Бриф удалён");go("#/briefs");}).catch(function(e){toast(e.message,true);});});};
     if(b.new)api("POST","/briefs/"+slug+"/seen",{}).then(briefsDot).catch(function(){});
   }).catch(function(e){pg.innerHTML='<div class="note">'+h(e.message)+'</div>';});
 }
 
+window.AKT={api:api,shell:shell,el:el,$:$,$$:$$,h:h,toast:toast,confirmBox:confirmBox};
 route();
 })();

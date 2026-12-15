@@ -178,6 +178,12 @@ def route(st, method, path, headers, q, event, origin, ip):
         d = _body(event)
         code, out = briefs.upload(st, DATA, b, d) if upload else briefs.submit(st, DATA, b, d)
         return _resp(code, out, origin)
+    mb = m(r"^/public/briefs/([a-z0-9-]{3,61})/config$", path)
+    if mb and method == "GET":
+        cfg = briefs.get_config(st, DATA, mb.group(1))
+        if not cfg or not briefs.find(st, DATA, mb.group(1)):
+            raise HttpError(404, "Такого брифа нет")
+        return _resp(200, briefs.public_config(cfg), origin)
     mb = m(r"^/public/briefs/([a-z0-9-]{3,61})$", path)
     if mb and method == "GET":
         b = briefs.find(st, DATA, mb.group(1))
@@ -264,17 +270,32 @@ def route(st, method, path, headers, q, event, origin, ip):
         return _resp(200, upload_image(st, _body(event)), origin)
     if path == "/briefs" and method == "GET":
         return _resp(200, {"briefs": briefs.list_briefs(st, DATA)}, origin)
+    if path == "/briefs" and method == "POST":
+        code, out = briefs.create_custom(st, DATA, SITE_BUCKET, _body(event))
+        return _resp(code, out, origin)
     mf = m(r"^/briefs/([a-z0-9-]{3,61})/files/([a-f0-9]{16})$", path)
     if mf and method == "GET":
         f = briefs.get_file(st, DATA, mf.group(1), mf.group(2))
         if not f:
             raise HttpError(404, "Файл не найден")
         return _resp(200, {"type": f[1], "data": base64.b64encode(f[0]).decode()}, origin)
-    mbr = m(r"^/briefs/([a-z0-9-]{3,61})(/seen|/answers)?$", path)
+    mbr = m(r"^/briefs/([a-z0-9-]{3,61})(/seen|/answers|/config)?$", path)
     if mbr:
         b = briefs.find(st, DATA, mbr.group(1))
         if not b:
             raise HttpError(404, "Бриф не найден")
+        if mbr.group(2) == "/config":
+            if method == "GET":
+                cfg = briefs.get_config(st, DATA, b["slug"])
+                if not cfg:
+                    raise HttpError(404, "Этот бриф сделан вручную, в конструкторе он не открывается")
+                return _resp(200, cfg, origin)
+            if method == "PUT":
+                code, out = briefs.update_custom(st, DATA, b, _body(event))
+                return _resp(code, out, origin)
+        if method == "DELETE" and not mbr.group(2):
+            code, out = briefs.delete_custom(st, DATA, SITE_BUCKET, b)
+            return _resp(code, out, origin)
         if method == "GET" and not mbr.group(2):
             return _resp(200, briefs.get_brief(st, DATA, b), origin)
         if method == "POST" and mbr.group(2) == "/seen":

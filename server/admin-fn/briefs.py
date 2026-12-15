@@ -151,7 +151,7 @@ def summary(b, rec):
     rec = rec or {}
     seen = rec.get("seen_at") or 0
     return {"slug": b["slug"], "company": b["company"], "project": b.get("project", ""), "page": b["page"],
-            "created": b.get("created"), "status": status_of(rec), "submits": rec.get("submits", 0),
+            "created": b.get("created"), "custom": bool(b.get("custom")), "status": status_of(rec), "submits": rec.get("submits", 0),
             "submitted_at": rec.get("submitted_at"), "updated_at": rec.get("updated_at"),
             "contact": rec.get("contact", {}), "filled": filled_count(rec.get("answers") or {}),
             "new": bool(rec.get("submits")) and (rec.get("updated_at") or 0) > seen}
@@ -280,3 +280,200 @@ def get_file(st, data, slug, fid):
         except NotFound:
             continue
     return None
+
+
+# ---------------- брифы, созданные из кабинета ----------------
+# briefs/configs/<slug>.json   конфиг страницы брифа (aktuality-brief/1) вместе с настройками конструктора
+# Страница brief/<slug>/index.html кладётся в бакет сайта при создании, поэтому бриф открывается сразу, без выкладки.
+CONFIGS = "briefs/configs/"
+STATIC_PAGE = """<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Бриф — Актуалити</title>
+<meta name="theme-color" content="#2b2526">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/brief/brief.css?v=2">
+</head>
+<body>
+<div id="app"><p class="boot">Загружаем бриф…</p></div>
+<noscript><p>Для заполнения брифа включите JavaScript в&nbsp;браузере.</p></noscript>
+<script src="/brief/brief.js?v=2"></script>
+</body>
+</html>
+"""
+TRANSLIT = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+                    ["a", "b", "v", "g", "d", "e", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t",
+                     "u", "f", "h", "c", "ch", "sh", "sch", "", "y", "", "e", "yu", "ya"]))
+TYPES = {"landing": "Лендинг", "site": "Сайт", "redo": "Доработка"}
+FIELD_TYPES = {"text", "textarea", "chips", "list", "groups", "blocks", "files"}
+MAX_CONFIG = 150 * 1024
+
+
+def slugify(name):
+    out = "".join(TRANSLIT.get(ch, ch) for ch in (name or "").lower().replace("\u00a0", " "))
+    out = re.sub(r"[^a-z0-9]+", "-", out).strip("-")
+    out = re.sub(r"^(ooo|oao|zao|ao|ip|td)-", "", out)
+    return (out[:32].strip("-") or "brief")
+
+
+def _cfg_key(slug):
+    return f"{CONFIGS}{slug}.json"
+
+
+def get_config(st, data, slug):
+    if not SLUG_RE.match(slug or ""):
+        return None
+    return get_json(st, data, _cfg_key(slug))
+
+
+def public_config(cfg):
+    """Конфиг для страницы брифа: без служебных настроек конструктора."""
+    return {k: v for k, v in (cfg or {}).items() if k != "builder"}
+
+
+def _clean_field(f):
+    if not isinstance(f, dict) or f.get("type") not in FIELD_TYPES:
+        return None
+    fid = str(f.get("id") or "")
+    if not re.match(r"^[a-z0-9_]{1,40}$", fid):
+        return None
+    out = {"id": fid, "type": f["type"], "label": _s(f.get("label"), 200)}
+    if not out["label"]:
+        return None
+    for k, n in (("hint", 600), ("placeholder", 200), ("add", 60), ("accept", 20), ("autocomplete", 20),
+                 ("inputmode", 20), ("required_one", 20)):
+        if isinstance(f.get(k), str) and f[k].strip():
+            out[k] = _s(f[k], n)
+    for k in ("multi", "required"):
+        if f.get(k) is True:
+            out[k] = True
+    if isinstance(f.get("max"), int):
+        out["max"] = max(1, min(f["max"], 30))
+    if isinstance(f.get("options"), list):
+        out["options"] = [_s(o, 120) for o in f["options"][:40] if isinstance(o, str) and _s(o, 120)]
+    if isinstance(f.get("photo_options"), list):
+        out["photo_options"] = [_s(o, 60) for o in f["photo_options"][:10] if isinstance(o, str)]
+    p = f.get("prefill")
+    if isinstance(p, str) and p.strip():
+        out["prefill"] = _s(p, 3000)
+    elif isinstance(p, list) and p:
+        lst = []
+        for it in p[:40]:
+            if isinstance(it, str) and _s(it, 500):
+                lst.append(_s(it, 500))
+            elif isinstance(it, dict):
+                d = {}
+                for kk in ("name", "desc"):
+                    if isinstance(it.get(kk), str):
+                        d[kk] = _s(it[kk], 500)
+                if "on" in it:
+                    d["on"] = bool(it["on"])
+                if d.get("name"):
+                    lst.append(d)
+        if lst:
+            out["prefill"] = lst
+    if "prefill" in out and f.get("prefill_note") is True:
+        out["prefill_note"] = True
+    return out
+
+
+def clean_config(raw):
+    """Проверяет конфиг из конструктора. Возвращает (конфиг, ошибка)."""
+    if not isinstance(raw, dict):
+        return None, "Не получилось прочитать бриф"
+    if len(json.dumps(raw, ensure_ascii=False)) > MAX_CONFIG:
+        return None, "Бриф получился слишком большим"
+    company = _s(raw.get("company"), 120)
+    if not company:
+        return None, "Укажите название компании"
+    sections = []
+    ids = set()
+    for s in (raw.get("sections") or [])[:30]:
+        if not isinstance(s, dict):
+            continue
+        sid = str(s.get("id") or "")
+        if not re.match(r"^[a-z0-9_]{1,40}$", sid):
+            continue
+        fields = []
+        for f in (s.get("fields") or [])[:40]:
+            cf = _clean_field(f)
+            if cf and cf["id"] not in ids:
+                ids.add(cf["id"])
+                fields.append(cf)
+        if not fields:
+            continue
+        sec = {"id": sid, "title": _s(s.get("title"), 200) or "Раздел", "fields": fields}
+        if isinstance(s.get("lead"), str) and s["lead"].strip():
+            sec["lead"] = _s(s["lead"], 600)
+        sections.append(sec)
+    if not sections:
+        return None, "Оставьте хотя бы один раздел с вопросами"
+    if not any(f["id"] == "contact_name" for s in sections for f in s["fields"]):
+        return None, "В брифе должен остаться вопрос «Ваше имя» в разделе «Проект и связь»: без него ответ не отправится"
+    cfg = {"format": "aktuality-brief/1", "company": company, "project": _s(raw.get("project"), 80),
+           "title": _s(raw.get("title"), 120) or "Бриф", "intro": _s(raw.get("intro"), 1500), "sections": sections}
+    if isinstance(raw.get("source_note"), str) and raw["source_note"].strip():
+        cfg["source_note"] = _s(raw["source_note"], 600)
+    b = raw.get("builder") if isinstance(raw.get("builder"), dict) else {}
+    cfg["builder"] = {"site": _s(b.get("site"), 200), "contact_name": _s(b.get("contact_name"), 120),
+                      "contact": _s(b.get("contact"), 200), "kind": b.get("kind") if b.get("kind") in TYPES else "landing",
+                      "state": b.get("state") if isinstance(b.get("state"), dict) else {}}
+    if len(json.dumps(cfg["builder"]["state"], ensure_ascii=False)) > 80 * 1024:
+        cfg["builder"]["state"] = {}
+    return cfg, None
+
+
+def create_custom(st, data, site_bucket, raw):
+    cfg, err = clean_config(raw)
+    if err:
+        return 400, {"error": err}
+    reg = registry(st, data)
+    taken = {b["slug"] for b in reg["briefs"]}
+    base = slugify(cfg["company"])
+    for _ in range(20):
+        slug = f"{base}-{secrets.token_hex(3)}"
+        if slug not in taken:
+            break
+    cfg["slug"] = slug
+    put_json(st, data, _cfg_key(slug), cfg)
+    st.put(site_bucket, f"brief/{slug}/index.html", STATIC_PAGE.encode("utf-8"), "text/html; charset=utf-8", "no-cache")
+    b = {"slug": slug, "company": cfg["company"], "page": f"/brief/{slug}/", "project": cfg["project"],
+         "created": int(time.time()), "custom": True}
+    reg["briefs"].append(b)
+    put_json(st, data, REGISTRY, reg)
+    return 200, {"brief": summary(b, None)}
+
+
+def update_custom(st, data, b, raw):
+    if not b.get("custom"):
+        return 400, {"error": "Этот бриф сделан вручную, его можно править только в исходниках сайта"}
+    cfg, err = clean_config(raw)
+    if err:
+        return 400, {"error": err}
+    cfg["slug"] = b["slug"]
+    put_json(st, data, _cfg_key(b["slug"]), cfg)
+    reg = registry(st, data)
+    for r in reg["briefs"]:
+        if r["slug"] == b["slug"]:
+            r.update({"company": cfg["company"], "project": cfg["project"]})
+            b = r
+    put_json(st, data, REGISTRY, reg)
+    return 200, {"brief": summary(b, get_json(st, data, _ans_key(b["slug"])))}
+
+
+def delete_custom(st, data, site_bucket, b):
+    if not b.get("custom"):
+        return 400, {"error": "Этот бриф сделан вручную, из кабинета его удалить нельзя"}
+    reg = registry(st, data)
+    reg["briefs"] = [r for r in reg["briefs"] if r["slug"] != b["slug"]]
+    put_json(st, data, REGISTRY, reg)
+    st.delete(data, _cfg_key(b["slug"]))
+    delete_answers(st, data, b["slug"])
+    st.delete(site_bucket, f"brief/{b['slug']}/index.html")
+    return 200, {"ok": True}

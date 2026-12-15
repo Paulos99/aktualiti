@@ -179,7 +179,9 @@ function success(updated){
 }
 
 if(!SLUG){app.innerHTML='<p class="boot">Бриф не\u00a0найден</p>';return;}
-fetch("config.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error();return r.json();}).then(function(c){CFG=c;load();initPrefill();render();
+fetch("config.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error();return r.json();},function(){throw new Error();})
+  .catch(function(){return fetch(API+"/public/briefs/"+SLUG+"/config",{cache:"no-cache"}).then(function(r){if(!r.ok){var e=new Error();e.none=r.status===404;throw e;}return r.json();});})
+  .then(function(c){CFG=c;load();initPrefill();render();
   fetch(API+"/public/briefs/"+SLUG).then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.submitted&&!META.submitted){META.submitted=true;var s=$("#start");if(s)s.textContent="Посмотреть и\u00a0дополнить ответы";var b=$("#send");if(b)b.textContent="Отправить обновления";}}).catch(function(){});
-}).catch(function(){app.innerHTML='<p class="boot">Бриф не\u00a0загрузился. Обновите страницу.</p>';});
+}).catch(function(err){app.innerHTML='<p class="boot">'+(err&&err.none?'Такого брифа нет или ссылка устарела.':'Бриф не\u00a0загрузился. Обновите страницу.</p>');});
 })();
