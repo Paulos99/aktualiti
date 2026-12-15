@@ -7,7 +7,7 @@ from content import nbsp, plain
 
 SITE = "https://aktuality.ru"
 MSK = timezone(timedelta(hours=3))
-CSS_V = "1"
+CSS_V = "2"
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
           "сентября", "октября", "ноября", "декабря"]
 
@@ -134,6 +134,13 @@ def render_blocks(blocks):
             out.append(f'<figure class="b-fig">{img_tag(b, b.get("alt") or b.get("caption") or "", sizes="(min-width:1000px) 960px, 100vw")}{cap}</figure>')
         elif k == "hr":
             out.append('<hr>')
+        elif k == "faq":
+            qa = "".join(f'<div class="a-faq-q"><h3>{t(i["q"])}</h3><p>{i["a"]}</p></div>' for i in b["items"])
+            out.append(f'<section class="a-faq"><h2>{t(b.get("title") or "Частые вопросы")}</h2>{qa}</section>')
+        elif k == "cta":
+            txt = f'<p>{t(b["text"])}</p>' if b.get("text") else ""
+            out.append(f'<aside class="a-cta"><p class="a-cta-t">{t(b["title"])}</p>{txt}'
+                       f'<a class="b-btn" href="{e(b.get("url") or "/#order")}">{t(b.get("button") or "Обсудить сайт")}</a></aside>')
     return "\n".join(out)
 
 
@@ -165,6 +172,9 @@ def render_article(art, more=(), preview=False):
     }
     if img_abs:
         ld["image"] = [img_abs]
+    if art.get("tags"):
+        ld["keywords"] = ", ".join(art["tags"])
+    faq = [i for b in art.get("blocks", []) if b["type"] == "faq" for i in b["items"]]
     crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Актуалити", "item": SITE + "/"},
         {"@type": "ListItem", "position": 2, "name": "Блог", "item": SITE + "/blog/"},
@@ -173,10 +183,16 @@ def render_article(art, more=(), preview=False):
              f'<meta property="article:author" content="{e(art["author"]["name"])}">\n'
              f'<script type="application/ld+json">{_ld(ld)}</script>\n'
              f'<script type="application/ld+json">{_ld(crumbs)}</script>')
+    for tag in art.get("tags") or []:
+        extra += f'\n<meta property="article:tag" content="{e(tag)}">'
+    if faq:
+        fq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}} for i in faq]}
+        extra += f'\n<script type="application/ld+json">{_ld(fq)}</script>'
     if preview:
         extra += '\n<meta name="robots" content="noindex">'
     mins = art.get("reading_min", 1)
-    cover_html = f'<figure class="a-cover">{img_tag(cover, art["title"], sizes="(min-width:1240px) 1200px, 100vw", eager=True)}</figure>' if cover else ""
+    cover_html = f'<figure class="a-cover">{img_tag(cover, cover.get("alt") or art["title"], sizes="(min-width:1240px) 1200px, 100vw", eager=True)}</figure>' if cover else ""
     lead = f'<p class="a-lead">{t(art["lead"])}</p>' if art.get("lead") else ""
     more_html = ""
     if more:

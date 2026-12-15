@@ -97,6 +97,8 @@ def clean_img(d):
     out = {"src": d["src"], "w": int(d.get("w") or 0), "h": int(d.get("h") or 0)}
     if d.get("sm") and IMG_RE.match(d["sm"]):
         out["sm"] = d["sm"]
+    if d.get("alt"):
+        out["alt"] = plain(d["alt"])[:300]
     return out
 
 
@@ -132,6 +134,23 @@ def clean_blocks(blocks):
                 out.append(img)
         elif t == "hr":
             out.append({"type": "hr"})
+        elif t == "faq":
+            items = []
+            for it in (b.get("items") or [])[:30]:
+                if isinstance(it, dict):
+                    q, a = plain(it.get("q"))[:300], clean_inline(it.get("a"), 4000)
+                    if q and plain(a):
+                        items.append({"q": q, "a": a})
+            if items:
+                out.append({"type": "faq", "title": plain(b.get("title"))[:200] or "Частые вопросы", "items": items})
+        elif t == "cta":
+            title = plain(b.get("title"))[:160]
+            url = (b.get("url") or "").strip()
+            if not re.match(r"^(https?://|/|#)", url) or '"' in url or "<" in url:
+                url = "/#order"
+            if title:
+                out.append({"type": "cta", "title": title, "text": plain(b.get("text"))[:400],
+                            "button": plain(b.get("button"))[:40] or "Обсудить сайт", "url": url})
     return out
 
 
@@ -146,4 +165,8 @@ def reading_minutes(art):
             words += sum(len(plain(i).split()) for i in b["items"])
         elif b["type"] == "img":
             words += 12  # взгляд на фото
+        elif b["type"] == "faq":
+            words += sum(len(plain(i["q"] + " " + i["a"]).split()) for i in b["items"])
+        elif b["type"] == "cta":
+            words += len(plain(b["title"] + " " + b.get("text", "")).split())
     return max(1, round(words / 180))

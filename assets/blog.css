@@ -98,3 +98,14 @@ img{max-width:100%;display:block}
 .bf a{text-decoration:none}.bf nav a:hover{color:#fff}
 @media (max-width:600px){.bh{padding:18px var(--pad)}.bh-logo{font-size:16px}.bh-logo svg{width:30px;height:26px}.bh-nav{gap:14px}.bh-nav>a:not(.bh-btn){display:none}.bh-btn{min-height:42px;padding:10px 16px;font-size:14px}.bf{flex-direction:column;align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* вопросы и призыв внутри статьи */
+.a-body .a-faq{margin:2.2em 0 1.4em}
+.a-faq-q{padding:18px 0;border-top:1px solid var(--line)}
+.a-faq-q:last-child{border-bottom:1px solid var(--line)}
+.a-body .a-faq-q h3{margin:0 0 .35em;font:700 clamp(19px,1.6vw,21px)/1.35 Montserrat,sans-serif;letter-spacing:-.01em}
+.a-faq-q p{margin:0}
+.a-body .a-cta{margin:2em 0;padding:clamp(24px,3vw,36px);border-radius:8px;background:var(--ink);color:#fff}
+.a-cta .a-cta-t{margin:0 0 .4em;font:800 clamp(22px,2.2vw,28px)/1.15 Montserrat,sans-serif;letter-spacing:-.02em}
+.a-cta p{margin:0 0 20px;color:rgba(255,255,255,.75)}
+.a-body .a-cta .b-btn{text-decoration:none}

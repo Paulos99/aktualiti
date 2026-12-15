@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aktuality.ru/admin/article.schema.json",
+  "title": "Статья блога Актуалити (aktuality-article/1)",
+  "type": "object",
+  "required": [
+    "format",
+    "title",
+    "seo",
+    "lead",
+    "body"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "aktuality-article/1"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Заголовок статьи, он же H1"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 70,
+      "description": "Адрес: aktuality.ru/blog/<slug>/. Необязательно: без него кабинет соберёт адрес транслитом из заголовка"
+    },
+    "seo": {
+      "type": "object",
+      "required": [
+        "title",
+        "description"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Заголовок для поиска, до 60 знаков"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Описание для поиска, до 160 знаков"
+        }
+      }
+    },
+    "lead": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "description": "Лид: пара предложений под заголовком. Можно назвать поле excerpt"
+    },
+    "excerpt": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "То же, что lead"
+    },
+    "cover": {
+      "type": "object",
+      "description": "Обложка 1600×900",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "https-ссылка на JPG, PNG или WebP; сервер скачает её к себе"
+        },
+        "data": {
+          "type": "string",
+          "description": "или картинка в base64: data:image/jpeg;base64,…"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Что на картинке, коротко. Обязательно"
+        }
+      },
+      "required": [
+        "alt"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "data"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "body": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 400,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "p"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20000,
+                "description": "Текст. Можно **жирный**, *курсив* и ссылки [текст](https://…) или [текст](/blog/…/)"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "h2"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "h3"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "ul"
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Текст. Можно **жирный**, *курсив* и ссылки [текст](https://…) или [текст](/blog/…/)"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "ol"
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Текст. Можно **жирный**, *курсив* и ссылки [текст](https://…) или [текст](/blog/…/)"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "quote"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "cite": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Картинка в тексте",
+            "properties": {
+              "type": {
+                "const": "image"
+              },
+              "url": {
+                "type": "string",
+                "description": "https-ссылка на JPG, PNG или WebP; сервер скачает её к себе"
+              },
+              "data": {
+                "type": "string",
+                "description": "или картинка в base64: data:image/jpeg;base64,…"
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Что на картинке, коротко. Обязательно"
+              },
+              "caption": {
+                "type": "string",
+                "maxLength": 300,
+                "description": "Подпись под картинкой"
+              }
+            },
+            "required": [
+              "type",
+              "alt"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "data"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "faq"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "По умолчанию «Частые вопросы»"
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "q",
+                    "a"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "q": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "a": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4000,
+                      "description": "Текст. Можно **жирный**, *курсив* и ссылки [текст](https://…) или [текст](/blog/…/)"
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "type",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "cta"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "button": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "По умолчанию «Обсудить сайт»"
+              },
+              "url": {
+                "type": "string",
+                "description": "По умолчанию /#order, форма заявки"
+              }
+            },
+            "required": [
+              "type",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "hr"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  }
+}

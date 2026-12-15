@@ -11,8 +11,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+import article_json as aj
 import auth
 import content
+import images
+import mcp
 import metrika
 import render
 from store import LocalStore, NotFound, S3Store, get_json, put_json
@@ -110,7 +113,7 @@ def handler(event, context):
     if method == "OPTIONS":
         return _resp(204, {}, origin)
     path = _path(event)
-    if method != "GET":
+    if method != "GET" and path != "/mcp":
         if origin and origin not in ORIGINS:
             return _resp(403, {"error": "Запрос с чужого сайта"}, origin)
         if headers.get("x-akt") != "1":
@@ -120,7 +123,13 @@ def handler(event, context):
     q = event.get("queryStringParameters") or {}
     try:
         st = _store()
+        if path == "/mcp":
+            return mcp_endpoint(st, method, headers, event)
         return route(st, method, path, headers, q, event, origin, ip)
+    except aj.ArticleErrors as e:
+        n = len(e.errors)
+        return _resp(400, {"error": f"В статье {n} {_plural(n, 'ошибка', 'ошибки', 'ошибок')}", "errors": e.errors,
+                           "warnings": e.warnings}, origin)
     except HttpError as e:
         return _resp(e.status, {"error": e.msg}, origin)
     except metrika.NoToken:
@@ -173,6 +182,36 @@ def route(st, method, path, headers, q, event, origin, ip):
                "seo_title": "", "seo_desc": "", "status": "draft", "author": me, "created": now, "updated": now}
         save_article(st, art)
         return _resp(200, art, origin)
+    if path == "/import/check" and method == "POST":
+        doc = _body(event).get("article")
+        errors, warnings, stats = aj.validate(doc)
+        out = {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
+        if not errors:
+            art = aj.to_internal(doc, aj.resolve_images(st, doc, preview=True))
+            art.update({"author": me, "created": int(time.time()), "updated": int(time.time()),
+                        "slug": doc.get("slug") or content.slugify(art["title"])})
+            art["reading_min"] = content.reading_minutes(art)
+            out["html"] = render.render_article(art, [], preview=True)
+            out["summary"] = {"title": art["title"], "slug": art["slug"], "reading_min": art["reading_min"]}
+        return _resp(200, out, origin)
+    if path == "/import" and method == "POST":
+        art, warnings = create_from_doc(st, _body(event).get("article"), me, "json")
+        return _resp(200, {"article": art, "warnings": warnings}, origin)
+    if path == "/agent" and method == "GET":
+        return _resp(200, {"token": auth.agent_info(st, user), "mcp_url": mcp_url(headers)}, origin)
+    if path == "/agent/token" and method == "POST":
+        tok = auth.create_agent_token(st, user["login"])
+        info = auth.agent_info(st, auth.get_user(st, user["login"]))
+        return _resp(200, {"token": info, "secret": tok, "mcp_url": mcp_url(headers)}, origin)
+    if path == "/agent/token" and method == "DELETE":
+        auth.revoke_agent_token(st, user["login"])
+        return _resp(200, {"token": {"active": False}}, origin)
+    mj = m(r"^/articles/([a-f0-9]{12})/json$", path)
+    if mj and method == "GET":
+        art = get_json(st, DATA, f"articles/{mj.group(1)}.json")
+        if not art:
+            raise HttpError(404, "Статья не найдена")
+        return _resp(200, {"article": aj.from_internal(art), "filename": (art.get("slug") or art["id"]) + ".json"}, origin)
     mm = m(r"^/articles/([a-f0-9]{12})(/publish|/unpublish)?$", path)
     if mm:
         art = get_json(st, DATA, f"articles/{mm.group(1)}.json")
@@ -251,7 +290,7 @@ def published(st):
 
 def summary(a):
     return {k: a.get(k) for k in ("id", "title", "lead", "slug", "status", "author", "cover", "created", "updated",
-                                   "published_at", "reading_min")}
+                                   "published_at", "reading_min", "via")}
 
 
 def edited_copy(art, d):
@@ -262,6 +301,8 @@ def edited_copy(art, d):
     art["blocks"] = content.clean_blocks(d.get("blocks"))
     art["seo_title"] = content.plain(d.get("seo_title"))[:120]
     art["seo_desc"] = content.plain(d.get("seo_desc"))[:300]
+    if "tags" in d:
+        art["tags"] = [content.plain(t)[:40] for t in (d.get("tags") or []) if isinstance(t, str) and content.plain(t)][:10]
     art["reading_min"] = content.reading_minutes(art)
     return art
 
@@ -356,41 +397,177 @@ def rebuild_index(st):
 
 # ---------------- картинки ----------------
 def upload_image(st, d):
-    from PIL import Image, ImageOps
-    Image.MAX_IMAGE_PIXELS = 40_000_000
     raw = d.get("data") or ""
-    if "," in raw[:100]:
-        raw = raw.split(",", 1)[1]
-    try:
-        data = base64.b64decode(raw)
-    except ValueError:
-        raise HttpError(400, "Не получилось прочитать картинку")
-    if len(data) > 8 * 1024 * 1024:
-        raise HttpError(413, "Картинка слишком большая, нужна до 8 МБ")
-    try:
-        im = Image.open(io.BytesIO(data))
-        im = ImageOps.exif_transpose(im)
-    except Exception:
-        raise HttpError(400, "Это не похоже на картинку. Подойдут JPG, PNG или WebP.")
-    if im.mode not in ("RGB", "RGBA"):
-        im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
     kind = d.get("kind") if d.get("kind") in ("cover", "body") else "body"
-    maxw = 1600 if kind == "cover" else 1440
-    stamp = datetime.now(MSK).strftime("%Y%m")
-    name = secrets.token_hex(6)
-    out = {}
-    for suffix, w in (("", maxw), ("-sm", 800)):
-        if suffix and im.width <= 900:
-            continue
-        cur = im
-        if im.width > w:
-            cur = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-        buf = io.BytesIO()
-        cur.save(buf, "WEBP", quality=80, method=5)
-        key = f"blog/img/{stamp}/{name}{suffix}.webp"
-        st.put(SITE_BUCKET, key, buf.getvalue(), "image/webp", "public, max-age=31536000, immutable")
-        if suffix:
-            out["sm"] = "/" + key
-        else:
-            out.update({"src": "/" + key, "w": cur.width, "h": cur.height})
+    try:
+        if (d.get("url") or "").strip():
+            return images.store_image(st, images.fetch(d["url"].strip()), kind)
+        return images.store_image(st, images.decode_data(raw), kind)
+    except images.ImgError as e:
+        msg = str(e)
+        raise HttpError(400, msg[:1].upper() + msg[1:])
+
+
+def _plural(n, a, b, c):
+    n = abs(n) % 100
+    x = n % 10
+    if 10 < n < 20:
+        return c
+    if 1 < x < 5:
+        return b
+    return a if x == 1 else c
+
+
+# ---------------- статья из JSON ----------------
+EDIT_URL = "https://aktuality.ru/admin/#/edit/"
+
+
+def _doc_content(st, doc):
+    errors, warnings, _ = aj.validate(doc)
+    if errors:
+        raise aj.ArticleErrors(errors, warnings)
+    imgs = aj.resolve_images(st, doc)
+    fields = aj.to_internal(doc, imgs)
+    fields["blocks"] = content.clean_blocks(fields["blocks"])
+    if fields["cover"]:
+        fields["cover"] = content.clean_img(fields["cover"])
+    return fields, warnings
+
+
+def create_from_doc(st, doc, me, via):
+    """Новый черновик из JSON. via: json (загрузка в кабинете) или agent (через MCP)."""
+    fields, warnings = _doc_content(st, doc)
+    now = int(time.time())
+    art = {"id": secrets.token_hex(6), "status": "draft", "author": me, "created": now, "updated": now, "via": via}
+    art.update(fields)
+    art["slug"] = unique_slug(st, art, (doc.get("slug") or "").strip() or art["title"])
+    art["reading_min"] = content.reading_minutes(art)
+    save_article(st, art)
+    return art, warnings
+
+
+def update_from_doc(st, art, doc, me):
+    if art.get("status") == "published":
+        raise HttpError(409, "Статья уже на сайте. Правки в опубликованную статью вносит человек в кабинете.")
+    old_imgs = images_of(art)
+    fields, warnings = _doc_content(st, doc)
+    art.update(fields)
+    art["slug"] = unique_slug(st, art, (doc.get("slug") or "").strip() or art["title"])
+    art["reading_min"] = content.reading_minutes(art)
+    art["updated"] = int(time.time())
+    art["edited_by"] = dict(me, via="agent")
+    save_article(st, art)
+    keep = images_of(art)
+    for a in all_articles(st):
+        if a["id"] != art["id"]:
+            keep |= images_of(a)
+    for src in old_imgs - keep:
+        st.delete(SITE_BUCKET, src.lstrip("/"))
+    return art, warnings
+
+
+# ---------------- MCP для ИИ-агентов ----------------
+def mcp_url(headers=None):
+    return "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net/mcp"
+
+
+SITE_PAGES = [
+    ("https://aktuality.ru/", "Главная: сайты с кабинетом администратора для малого бизнеса"),
+    ("https://aktuality.ru/#cabinet", "Кабинет администратора: демо модулей (цены и услуги, акции, афиша, расписание и запись, меню и стоп-лист)"),
+    ("https://aktuality.ru/#benefits", "Польза: настоящие цены видны в Яндексе и Google, запись без звонка, правки без разработчика"),
+    ("https://aktuality.ru/#niches", "Ниши и модули: общепит, сфера услуг, модули на выбор (QR-меню, бронь стола, онлайн-запись и другие)"),
+    ("https://aktuality.ru/#doubts", "Если вы сомневаетесь: «это дорого», «у меня есть Яндекс Карты», «я не разберусь в кабинете»"),
+    ("https://aktuality.ru/#how", "Что входит в работу и как идёт работа: пять шагов от знакомства до запуска"),
+    ("https://aktuality.ru/#faq", "Частые вопросы: отличие от Tilda, что можно менять самому, видимость в Яндексе, сроки"),
+    ("https://aktuality.ru/#order", "Форма заявки «Обсудим ваш сайт»"),
+    ("https://kp.aktuality.ru/food/", "Готовое предложение для общепита: кафе, рестораны, бары, клубы"),
+    ("https://kp.aktuality.ru/services/", "Готовое предложение для сферы услуг: салоны, автосервисы, музеи"),
+    ("https://aktuality.ru/blog/", "Блог Актуалити"),
+]
+
+
+def _iso(ts):
+    return datetime.fromtimestamp(ts, MSK).isoformat(timespec="minutes") if ts else None
+
+
+def _site_file(st, key):
+    try:
+        return st.get(SITE_BUCKET, key).decode("utf-8")
+    except NotFound:
+        raise HttpError(503, "Файл ещё не выложен на сайт")
+
+
+def _art_brief(a):
+    out = {"id": a["id"], "title": a.get("title"), "status": "опубликована" if a.get("status") == "published" else "черновик",
+           "slug": a.get("slug"), "author": (a.get("author") or {}).get("name"), "via_agent": a.get("via") == "agent",
+           "updated": _iso(a.get("updated")), "edit_url": EDIT_URL + a["id"]}
+    if a.get("status") == "published":
+        out["url"] = f"https://aktuality.ru/blog/{a['slug']}/"
     return out
+
+
+def mcp_tool(st, user, name, args):
+    me = {"login": user["login"], "name": user.get("name", user["login"])}
+    if name == "get_guide":
+        return _site_file(st, "admin/skill.md")
+    if name == "get_article_schema":
+        return json.loads(_site_file(st, "admin/article.schema.json"))
+    if name == "list_site_pages":
+        pages = [{"url": u, "title": t} for u, t in SITE_PAGES]
+        arts = [{"url": f"https://aktuality.ru/blog/{a['slug']}/", "title": a.get("title"), "lead": a.get("lead"),
+                 "published": _iso(a.get("published_at"))} for a in published(st)]
+        return {"pages": pages, "articles": arts,
+                "hint": "Ставьте 2–4 ссылки на эти адреса там, где они по смыслу продолжают мысль. Ссылки на статьи блога пишите путём /blog/…/"}
+    if name == "list_articles":
+        status = args.get("status") or "all"
+        arts = [a for a in all_articles(st) if status == "all" or a.get("status") == status]
+        return {"articles": [_art_brief(a) for a in arts[:100]]}
+    if name == "get_article":
+        art = get_json(st, DATA, f"articles/{str(args.get('id') or '')[:12]}.json") if re.match(r"^[a-f0-9]{12}$", str(args.get("id") or "")) else None
+        if not art:
+            raise HttpError(404, "Статья не найдена. Список статей отдаёт list_articles.")
+        return dict(_art_brief(art), article=aj.from_internal(art))
+    if name == "validate_article":
+        errors, warnings, stats = aj.validate(args.get("article"))
+        return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats,
+                "note": "Картинки по ссылкам скачаются при create_draft: проверьте, что ссылки открываются без входа."}
+    if name == "create_draft":
+        art, warnings = create_from_doc(st, args.get("article"), me, "agent")
+        return {"ok": True, "id": art["id"], "title": art["title"], "slug": art["slug"], "edit_url": EDIT_URL + art["id"],
+                "warnings": warnings,
+                "message": f"Черновик сохранён. Отправьте человеку ссылку {EDIT_URL + art['id']}: он проверит статью и опубликует её в кабинете."}
+    if name == "update_draft":
+        aid = str(args.get("id") or "")
+        art = get_json(st, DATA, f"articles/{aid}.json") if re.match(r"^[a-f0-9]{12}$", aid) else None
+        if not art:
+            raise HttpError(404, "Черновик не найден. Список статей отдаёт list_articles.")
+        art, warnings = update_from_doc(st, art, args.get("article"), me)
+        return {"ok": True, "id": art["id"], "edit_url": EDIT_URL + art["id"], "warnings": warnings}
+    if name == "upload_image":
+        if not (args.get("alt") or "").strip():
+            raise HttpError(400, "Добавьте alt: коротко, что на картинке")
+        img = upload_image(st, {"url": args.get("url"), "data": args.get("data"),
+                                "kind": "cover" if args.get("kind") == "cover" else "body"})
+        return {"url": "https://aktuality.ru" + img["src"], "width": img["w"], "height": img["h"], "alt": args["alt"].strip(),
+                "hint": "Вставьте этот url в cover.url или в блок image. Повторно картинка не скачивается."}
+    raise mcp.ToolMissing(name)
+
+
+def mcp_endpoint(st, method, headers, event):
+    hdr = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"}
+    if method != "POST":
+        hdr["Allow"] = "POST"
+        return {"statusCode": 405, "headers": hdr, "body": json.dumps({"error": "MCP работает через POST"}, ensure_ascii=False)}
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8")
+    a = headers.get("authorization", "")
+    user = auth.get_agent_user(st, a[7:].strip() if a[:7].lower() == "bearer " else "")
+    if not user:
+        hdr["WWW-Authenticate"] = 'Bearer realm="aktuality"'
+        body = mcp.error(None, -32001, "Нужен токен агента: Authorization: Bearer akt_… Токен выдаётся в кабинете aktuality.ru/admin, раздел «Агент».")
+        return {"statusCode": 401, "headers": hdr, "body": json.dumps(body, ensure_ascii=False)}
+    out, status = mcp.handle(raw, lambda name, args: mcp_tool(st, user, name, args), HttpError, aj.ArticleErrors)
+    if out is None:
+        return {"statusCode": 202, "headers": hdr, "body": ""}
+    return {"statusCode": status, "headers": hdr, "body": json.dumps(out, ensure_ascii=False)}

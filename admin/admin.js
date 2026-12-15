@@ -29,7 +29,7 @@ function api(method, path, body){
   return fetch(API+path,{method:method,credentials:"include",headers:hdrs(body),body:body!==undefined?JSON.stringify(body):undefined})
   .then(function(r){return r.json().catch(function(){return {};}).then(function(d){
     if(r.status===401&&path!=="/auth/login"){ME=null;setTok("");go("#/login");throw new Error("Нужно войти");}
-    if(!r.ok){var e=new Error(d.error||"Сервер не ответил, попробуйте ещё раз");e.code=d.code;e.status=r.status;throw e;}
+    if(!r.ok){var e=new Error(d.error||"Сервер не ответил, попробуйте ещё раз");e.code=d.code;e.status=r.status;e.errors=d.errors;throw e;}
     return d;});},function(){throw new Error("Нет связи с сервером. Проверьте интернет.");});
 }
 var toastT;
@@ -54,6 +54,7 @@ function route(){
   if(!ME){return api("GET","/auth/me").then(function(u){ME=u;route();}).catch(function(e){if(e.message!=="Нужно войти")showFatal(e);});}
   if((m=hs.match(/^#\/edit\/([a-f0-9]{12})/)))return viewEditor(m[1]);
   if(hs.indexOf("#/analytics")===0)return viewAnalytics();
+  if(hs.indexOf("#/agent")===0)return viewAgent();
   return viewList();
 }
 window.addEventListener("hashchange",route);
@@ -87,7 +88,7 @@ function viewSetup(token){
 
 /* ---------- каркас ---------- */
 function shell(tab){
-  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a></nav><div class="who"><span class="nm"><b>'+h(ME.name)+'</b></span><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
+  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a></nav><div class="who"><span class="nm"><b>'+h(ME.name)+'</b></span><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
   $("#out").onclick=function(){api("POST","/auth/logout",{}).catch(function(){}).then(function(){setTok("");ME=null;go("#/login");});};
   return $("#pg");
 }
@@ -97,8 +98,8 @@ var listFilter="all";
 function viewList(){
   document.title="Статьи — кабинет Актуалити";
   var pg=shell("list");
-  pg.innerHTML='<div class="ph"><div><h1>Статьи</h1><p>Блог на&nbsp;<a href="/blog/" target="_blank" rel="noopener">aktuality.ru/blog</a></p></div><button class="btn primary" id="new">Новая статья</button></div><div class="load">Загружаем…</div>';
-  $("#new").onclick=newArticle;
+  pg.innerHTML='<div class="ph"><div><h1>Статьи</h1><p>Блог на&nbsp;<a href="/blog/" target="_blank" rel="noopener">aktuality.ru/blog</a></p></div><div class="ph-acts"><button class="btn" id="imp">Создать из&nbsp;JSON</button><button class="btn primary" id="new">Новая статья</button></div></div><div class="load">Загружаем…</div>';
+  $("#new").onclick=newArticle;$("#imp").onclick=importJson;
   api("GET","/articles").then(function(d){
     var arts=d.articles;$(".load",pg).remove();
     if(!arts.length){pg.appendChild(el('<div class="empty"><p class="big">Здесь будут ваши статьи</p><p>Напишите первую: добавьте обложку, заголовок и&nbsp;текст. Черновик сохраняется сам, на&nbsp;сайт статья попадёт только после кнопки «Опубликовать».</p><button class="btn primary">Написать статью</button></div>'));$(".empty .btn",pg).onclick=newArticle;return;}
@@ -108,10 +109,11 @@ function viewList(){
     function draw(){$$("button",seg).forEach(function(b){b.classList.toggle("on",b.dataset.f===listFilter);});
       list.innerHTML=arts.filter(function(a){return listFilter==="all"||a.status===listFilter;}).map(function(a){
         var th=a.cover?' style="background-image:url('+h(a.cover.sm||a.cover.src)+')"':"";
-        return '<a class="row" href="#/edit/'+a.id+'"><div class="th"'+th+'></div><div><h3>'+nb(a.title||"Без заголовка")+'</h3><div class="meta"><span>'+h(a.author&&a.author.name)+'</span><span>'+(a.status==="published"?"Опубликована "+date(a.published_at):"Изменена "+date(a.updated)+" в "+time(a.updated))+'</span>'+(a.reading_min?'<span>'+a.reading_min+' мин чтения</span>':'')+'</div></div><span class="st '+(a.status==="published"?"pub":"draft")+'">'+(a.status==="published"?"На сайте":"Черновик")+'</span></a>';}).join("")||'<p class="load">Пусто</p>';}
+        return '<a class="row" href="#/edit/'+a.id+'"><div class="th"'+th+'></div><div><h3>'+nb(a.title||"Без заголовка")+'</h3><div class="meta"><span>'+h(a.author&&a.author.name)+'</span><span>'+(a.status==="published"?"Опубликована "+date(a.published_at):"Изменена "+date(a.updated)+" в "+time(a.updated))+'</span>'+(a.reading_min?'<span>'+a.reading_min+' мин чтения</span>':'')+viaTag(a)+'</div></div><span class="st '+(a.status==="published"?"pub":"draft")+'">'+(a.status==="published"?"На сайте":"Черновик")+'</span></a>';}).join("")||'<p class="load">Пусто</p>';}
     seg.onclick=function(e){if(e.target.dataset.f){listFilter=e.target.dataset.f;draw();}};draw();
   }).catch(function(e){toast(e.message,true);});
 }
+function viaTag(a){return a.via==="agent"?'<span class="via">через агента</span>':a.via==="json"?'<span class="via">из JSON</span>':"";}
 function newArticle(){api("POST","/articles",{}).then(function(a){go("#/edit/"+a.id);}).catch(function(e){toast(e.message,true);});}
 
 /* ---------- картинки ---------- */
@@ -124,7 +126,8 @@ function shrink(file){return new Promise(function(res,rej){
 function uploadImage(kind){return pickImage().then(function(f){if(!f)return null;toast("Загружаем фото…");return shrink(f).then(function(data){return api("POST","/images",{data:data,kind:kind});}).then(function(r){var t=$(".toast");if(t)t.remove();return r;});});}
 
 /* ---------- редактор ---------- */
-var TYPES={p:"Текст",h2:"Заголовок",h3:"Подзаголовок",quote:"Цитата",ul:"Список",ol:"Нумерация",img:"Фото",hr:"Разделитель"};
+var TYPES={p:"Текст",h2:"Заголовок",h3:"Подзаголовок",quote:"Цитата",ul:"Список",ol:"Нумерация",img:"Фото",faq:"Вопросы",cta:"Призыв",hr:"Разделитель"};
+function fqItem(it){var x=el('<div class="fq"><input class="fq-q" placeholder="Вопрос"><div class="fq-a" contenteditable="true" data-ph="Ответ"></div></div>');$(".fq-q",x).value=it.q||"";$(".fq-a",x).innerHTML=it.a||"";return x;}
 function viewEditor(id){
   document.title="Редактор — кабинет Актуалити";
   app.innerHTML='<p class="load" style="padding:40px">Открываем статью…</p>';
@@ -158,9 +161,11 @@ function editor(A){
     else if(t==="h2"||t==="h3")n=el('<div class="blk '+t+'"><div class="ce" contenteditable="true" data-ph="'+TYPES[t]+'"></div>'+ctl()+'</div>'),$(".ce",n).textContent=b.text||"";
     else if(t==="quote")n=el('<div class="blk quote"><div class="ce" contenteditable="true" data-ph="Цитата"></div><input class="cite" placeholder="Чьи слова (можно оставить пустым)">'+ctl()+'</div>'),$(".ce",n).innerHTML=b.html||"",$(".cite",n).value=b.cite||"";
     else if(t==="ul"||t==="ol"){n=el('<div class="blk list"><'+t+' class="ce" contenteditable="true"></'+t+'>'+ctl()+'</div>');$(".ce",n).innerHTML=(b.items&&b.items.length?b.items:[""]).map(function(i){return "<li>"+(i||"<br>")+"</li>";}).join("");}
-    else if(t==="img"){n=el('<div class="blk img">'+ctl()+'</div>');n.insertBefore(b.src?el('<figure><img alt=""><input class="cap" placeholder="Подпись к фото"></figure>'):el('<button type="button" class="up" style="width:100%;background:none"><span class="btn dark" style="pointer-events:none">Выбрать фото</span></button>'),n.firstChild);
-      if(b.src){$("img",n).src=b.src;$(".cap",n).value=b.caption||"";}
+    else if(t==="img"){n=el('<div class="blk img">'+ctl()+'</div>');n.insertBefore(b.src?el('<figure><img alt=""><input class="cap" placeholder="Подпись к фото"><input class="alt-in" placeholder="Что на фото, для поисковиков (alt)"></figure>'):el('<button type="button" class="up" style="width:100%;background:none"><span class="btn dark" style="pointer-events:none">Выбрать фото</span></button>'),n.firstChild);
+      if(b.src){$("img",n).src=b.src;$(".cap",n).value=b.caption||"";$(".alt-in",n).value=b.alt||"";}
       n._img=b.src?{src:b.src,sm:b.sm,w:b.w,h:b.h}:null;}
+    else if(t==="faq"){n=el('<div class="blk faq"><input class="fq-t" placeholder="Заголовок блока"><div class="fq-list"></div><button type="button" class="btn quiet fq-add">+ Вопрос</button>'+ctl()+'</div>');$(".fq-t",n).value=b.title||"Частые вопросы";(b.items&&b.items.length?b.items:[{}]).forEach(function(it){$(".fq-list",n).appendChild(fqItem(it));});}
+    else if(t==="cta"){n=el('<div class="blk cta"><input class="ct-t" placeholder="Заголовок призыва"><input class="ct-x" placeholder="Текст, можно оставить пустым"><div class="ct-row"><input class="ct-b" placeholder="Текст кнопки"><input class="ct-u" placeholder="Ссылка кнопки" spellcheck="false"></div>'+ctl()+'</div>');$(".ct-t",n).value=b.title||"";$(".ct-x",n).value=b.text||"";$(".ct-b",n).value=b.button||"Обсудить сайт";$(".ct-u",n).value=b.url||"/#order";}
     else if(t==="hr")n=el('<div class="blk hr" tabindex="0"><hr>'+ctl()+'</div>');
     n.dataset.t=t;return n;}
   (A.blocks||[]).forEach(function(b){bl.appendChild(makeBlock(b));});
@@ -170,11 +175,12 @@ function editor(A){
   function addBlock(t,after,data){var n=makeBlock(data||{type:t});var ref=after||current;
     if(ref&&ref.parentNode===bl)ref.after(n);else bl.appendChild(n);
     if(t==="img"&&!(data&&data.src))pickPhoto(n);
-    var ce=$(".ce",n)||$(".cap",n)||n;if(!(t==="img"&&!(data&&data.src)))ce.focus();current=n;changed();return n;}
+    var ce=$(".ce",n)||$(".cap",n)||$(".fq-q",n)||$(".ct-t",n)||n;if(!(t==="img"&&!(data&&data.src)))ce.focus();current=n;changed();return n;}
   function pickPhoto(n){uploadImage("body").then(function(r){if(!r){if(!n._img)n.remove();return;}var m=makeBlock({type:"img",src:r.src,sm:r.sm,w:r.w,h:r.h});n.replaceWith(m);current=m;$(".cap",m).focus();changed();}).catch(function(e){toast(e.message,true);});}
   $("#add").onclick=function(e){var t=e.target.dataset.t;if(t)addBlock(t);};
   bl.addEventListener("click",function(e){var b=e.target.closest("[data-a]"),blk=e.target.closest(".blk");
     if(blk&&blk.dataset.t==="img"&&e.target.closest(".up")){pickPhoto(blk);return;}
+    if(blk&&e.target.closest(".fq-add")){var q=fqItem({});$(".fq-list",blk).appendChild(q);$(".fq-q",q).focus();changed();return;}
     if(!b)return;var a=b.dataset.a;
     if(a==="up"&&blk.previousElementSibling)blk.previousElementSibling.before(blk);
     if(a==="down"&&blk.nextElementSibling)blk.nextElementSibling.after(blk);
@@ -213,7 +219,9 @@ function editor(A){
       if(t==="h2"||t==="h3")return {type:t,text:ce.textContent};
       if(t==="quote")return {type:"quote",html:ce.innerHTML,cite:$(".cite",n).value};
       if(t==="ul"||t==="ol")return {type:t,items:$$("li",ce).map(function(li){return li.innerHTML;})};
-      if(t==="img")return n._img?Object.assign({type:"img",caption:$(".cap",n).value},n._img):null;
+      if(t==="img")return n._img?Object.assign({type:"img",caption:$(".cap",n).value},n._img,{alt:$(".alt-in",n).value}):null;
+      if(t==="faq")return {type:"faq",title:$(".fq-t",n).value,items:$$(".fq",n).map(function(x){return {q:$(".fq-q",x).value,a:$(".fq-a",x).innerHTML};})};
+      if(t==="cta")return {type:"cta",title:$(".ct-t",n).value,text:$(".ct-x",n).value,button:$(".ct-b",n).value,url:$(".ct-u",n).value};
       if(t==="hr")return {type:"hr"};}).filter(Boolean);
     return {id:A.id,title:tt.value,lead:ld.value,cover:A.cover,blocks:blocks,slug:slugTouched?A.slug:(A.status==="published"?A.slug:""),seo_title:A.seo_title||"",seo_desc:A.seo_desc||""};}
 
@@ -229,19 +237,15 @@ function editor(A){
   $("#pub").onclick=function(){
     if(A.status==="published"){if(!dirty)return window.open("/blog/"+A.slug+"/","_blank");return save().then(function(){toast("Статья обновлена на сайте");});}
     (dirty?save():Promise.resolve()).then(function(){return api("POST","/articles/"+A.id+"/publish",{});}).then(function(a){A=a;dirty=false;state();toast("Опубликовано: aktuality.ru/blog/"+a.slug+"/");}).catch(function(e){toast(e.message,true);});};
-  $("#pv").onclick=function(){api("POST","/preview",collect()).then(function(d){
-    var p=el('<div class="pv"><div class="pv-bar"><div class="seg"><button class="on" data-w="pc">Компьютер</button><button data-w="ph">Телефон</button></div><button class="btn" data-x>Закрыть</button></div><iframe title="Предпросмотр"></iframe></div>');
-    document.body.appendChild(p);var fr=$("iframe",p);fr.srcdoc=d.html.replace("<head>",'<head><base href="'+location.origin+'/">');
-    p.onclick=function(e){if(e.target.dataset.w){$$(".seg button",p).forEach(function(b){b.classList.toggle("on",b===e.target);});p.classList.toggle("phone",e.target.dataset.w==="ph");}if(e.target.hasAttribute("data-x"))p.remove();};
-    document.addEventListener("keydown",function k(e){if(e.key==="Escape"){p.remove();document.removeEventListener("keydown",k);}});
-  }).catch(function(e){toast(e.message,true);});};
+  $("#pv").onclick=function(){api("POST","/preview",collect()).then(function(d){openPreview(d.html);}).catch(function(e){toast(e.message,true);});};
   $("#set").onclick=function(){
     var auto=A.slug||"";var s=el('<div class="shade"><aside class="drawer" role="dialog" aria-label="Настройки статьи"><button class="btn quiet close" data-x>Закрыть</button><h2>Настройки</h2>'+
       '<label class="field"><span>Адрес статьи</span><div class="slugrow"><span>aktuality.ru/blog/</span><input class="inp" id="sl" spellcheck="false" autocapitalize="none"></div><small>Латиница, цифры и&nbsp;дефис. Пустое поле: адрес соберём из&nbsp;заголовка.</small></label>'+
       '<label class="field"><span>Заголовок для поиска <em class="cnt" id="c1"></em></span><input class="inp" id="st" maxlength="120"><small>Если пусто, берём заголовок статьи. Лучше до 60&nbsp;знаков.</small></label>'+
       '<label class="field"><span>Описание для поиска <em class="cnt" id="c2"></em></span><textarea class="inp" id="sd" maxlength="300"></textarea><small>Если пусто, берём вступление. Лучше до 160&nbsp;знаков.</small></label>'+
       '<p style="margin:26px 0 8px;font-weight:600;font-size:14px">Так статью увидят в&nbsp;поиске</p><div class="snip"><div class="u" id="su"></div><div class="t" id="sn"></div><div class="d" id="sdd"></div></div>'+
-      '<p style="color:var(--mute);font-size:14px">Автор: '+h(A.author&&A.author.name)+'</p>'+(A.status==="published"?'<button class="btn" id="unp" style="margin:10px 0">Снять с&nbsp;публикации</button><br>':'')+'<button class="btn danger" id="del">Удалить статью</button></aside></div>');
+      '<button class="btn" id="dlj" style="margin:0 0 18px">Скачать JSON</button>'+
+      '<p style="color:var(--mute);font-size:14px">Автор: '+h(A.author&&A.author.name)+(A.via==="agent"?", через агента":A.via==="json"?", загружено из&nbsp;JSON":"")+'</p>'+(A.status==="published"?'<button class="btn" id="unp" style="margin:10px 0">Снять с&nbsp;публикации</button><br>':'')+'<button class="btn danger" id="del">Удалить статью</button></aside></div>');
     document.body.appendChild(s);var sl=$("#sl",s),st=$("#st",s),sd=$("#sd",s);sl.value=auto;st.value=A.seo_title||"";sd.value=A.seo_desc||"";
     function upd(){$("#c1",s).textContent=st.value.length;$("#c2",s).textContent=sd.value.length;$("#su",s).textContent="aktuality.ru › blog › "+(sl.value||"…");$("#sn",s).textContent=(st.value||tt.value||"Заголовок статьи")+" — блог Актуалити";$("#sdd",s).textContent=sd.value||ld.value||"Описание появится из вступления.";}
     upd();[sl,st,sd].forEach(function(i){i.addEventListener("input",upd);});
@@ -249,6 +253,7 @@ function editor(A){
       if(ns!==(A.slug||"")||st.value!==(A.seo_title||"")||sd.value!==(A.seo_desc||"")){A.seo_title=st.value;A.seo_desc=sd.value;if(ns!==(A.slug||"")){A.slug=ns;slugTouched=true;}changed();}
       s.remove();}
     s.onclick=function(e){if(e.target===s||e.target.hasAttribute("data-x"))close();};
+    $("#dlj",s).onclick=function(){(dirty?save():Promise.resolve()).then(function(){return api("GET","/articles/"+A.id+"/json");}).then(function(d){download(d.filename,JSON.stringify(d.article,null,2));}).catch(function(e){toast(e.message,true);});};
     var unp=$("#unp",s);if(unp)unp.onclick=function(){confirmBox("Снять статью с сайта?","Статья пропадёт из блога и поиска, но останется в кабинете черновиком.","Снять").then(function(ok){if(!ok)return;api("POST","/articles/"+A.id+"/unpublish",{}).then(function(a){A=a;s.remove();state();toast("Статья снята с сайта");}).catch(function(e){toast(e.message,true);});});};
     $("#del",s).onclick=function(){confirmBox("Удалить статью навсегда?","«"+(tt.value||"Без заголовка")+"» удалится вместе с фото"+(A.status==="published"?" и пропадёт с сайта":"")+". Вернуть её не получится.","Удалить").then(function(ok){if(!ok)return;api("DELETE","/articles/"+A.id).then(function(){dirty=false;s.remove();toast("Статья удалена");go("#/");}).catch(function(e){toast(e.message,true);});});};
   };
@@ -259,6 +264,103 @@ function editor(A){
   leave=function(){document.removeEventListener("keydown",keys);document.removeEventListener("selectionchange",onSel);window.removeEventListener("beforeunload",beforeUnload);fmt.remove();if(dirty&&A.status!=="published")save().catch(function(){});};
   state();
   if(!A.title)tt.focus();
+}
+
+/* ---------- общие помощники ---------- */
+function openPreview(html){
+  var p=el('<div class="pv"><div class="pv-bar"><div class="seg"><button class="on" data-w="pc">Компьютер</button><button data-w="ph">Телефон</button></div><button class="btn" data-x>Закрыть</button></div><iframe title="Предпросмотр"></iframe></div>');
+  document.body.appendChild(p);var fr=$("iframe",p);fr.srcdoc=html.replace("<head>",'<head><base href="'+location.origin+'/">');
+  p.onclick=function(e){if(e.target.dataset.w){$$(".seg button",p).forEach(function(b){b.classList.toggle("on",b===e.target);});p.classList.toggle("phone",e.target.dataset.w==="ph");}if(e.target.hasAttribute("data-x"))p.remove();};
+  document.addEventListener("keydown",function k(e){if(e.key==="Escape"){p.remove();document.removeEventListener("keydown",k);}});
+}
+function download(name,text){var b=new Blob([text],{type:"application/json"});var u=URL.createObjectURL(b);var a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);}
+function copy(text,btn){var done=function(){var o=btn.textContent;btn.textContent="Скопировано";setTimeout(function(){btn.textContent=o;},1600);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){toast("Не получилось скопировать, выделите текст вручную",true);});
+  else{var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();try{document.execCommand("copy");done();}catch(e){}t.remove();}}
+
+/* ---------- статья из JSON ---------- */
+var BIG=2500000;
+function importJson(){
+  var s=el('<div class="shade"><aside class="drawer wide" role="dialog" aria-label="Статья из JSON"><button class="btn quiet close" data-x>Закрыть</button><h2>Статья из&nbsp;JSON</h2>'+
+    '<p class="hint">Загрузите файл .json от&nbsp;агента или вставьте его текст. Статья сохранится черновиком, на&nbsp;сайт она попадёт после кнопки «Опубликовать». Формат описан в&nbsp;<a href="/admin/skill.md" download="aktuality-blog-skill.md">навыке для агента</a>.</p>'+
+    '<label class="drop" id="drop"><input type="file" accept=".json,application/json" hidden><b>Выбрать файл</b><span>или перетащите его сюда</span></label>'+
+    '<label class="field"><span>Текст JSON</span><textarea class="inp mono" id="js" rows="7" spellcheck="false" placeholder="{ &quot;format&quot;: &quot;aktuality-article/1&quot;, … }"></textarea></label>'+
+    '<button class="btn dark" id="chk">Проверить</button><div id="res" aria-live="polite"></div></aside></div>');
+  document.body.appendChild(s);
+  var ta=$("#js",s),res=$("#res",s),drop=$("#drop",s),inp=$("input",drop),doc=null;
+  function close(){s.remove();window.removeEventListener("hashchange",close);}
+  window.addEventListener("hashchange",close);
+  s.addEventListener("click",function(e){if(e.target===s||e.target.hasAttribute("data-x"))close();});
+  s.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+  function readFile(f){if(!f)return;if(f.size>20*1024*1024){toast("Файл больше 20 МБ",true);return;}var r=new FileReader();r.onload=function(){ta.value=r.result;check();};r.readAsText(f,"utf-8");}
+  inp.onchange=function(){readFile(inp.files[0]);inp.value="";};
+  ["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");});});
+  ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");});});
+  drop.addEventListener("drop",function(e){readFile(e.dataTransfer.files[0]);});
+  ta.addEventListener("input",function(){doc=null;res.innerHTML="";});
+  $("#chk",s).onclick=check;
+  function issues(list,cls,title){if(!list||!list.length)return "";return '<div class="iss '+cls+'"><h3>'+title+'</h3><ul>'+list.map(function(x){return '<li><code>'+h(x.path)+'</code> '+nb(x.message)+'</li>';}).join("")+'</ul></div>';}
+  function bigImages(d){
+    var imgs=[];if(d&&d.cover&&d.cover.data)imgs.push({o:d.cover,k:"cover"});(d&&Array.isArray(d.body)?d.body:[]).forEach(function(b){if(b&&b.type==="image"&&b.data)imgs.push({o:b,k:"body"});});
+    if(JSON.stringify(d).length<BIG||!imgs.length)return Promise.resolve();
+    res.innerHTML='<p class="load" style="padding:20px 0">Загружаем картинки из&nbsp;файла: 0 из&nbsp;'+imgs.length+'…</p>';
+    return imgs.reduce(function(p,x,i){return p.then(function(){var data=x.o.data.indexOf("data:")===0?x.o.data:"data:image/jpeg;base64,"+x.o.data;
+      return api("POST","/images",{data:data,kind:x.k}).then(function(r){delete x.o.data;x.o.url=r.src;res.innerHTML='<p class="load" style="padding:20px 0">Загружаем картинки из&nbsp;файла: '+(i+1)+' из&nbsp;'+imgs.length+'…</p>';});});},Promise.resolve());
+  }
+  function check(){
+    var txt=ta.value.trim();if(!txt){res.innerHTML=issues([{path:"файл",message:"пусто: выберите файл или вставьте текст"}],"bad","Нечего проверять");return;}
+    var d;try{d=JSON.parse(txt);}catch(e){res.innerHTML=issues([{path:"JSON",message:"файл не читается как JSON. Частые причины: запятая после последнего элемента, комментарии, кавычки «ёлочки» вместо прямых. ("+e.message+")"}],"bad","Не получилось прочитать");return;}
+    var b=$("#chk",s);b.disabled=true;
+    bigImages(d).then(function(){res.innerHTML='<p class="load" style="padding:20px 0">Проверяем…</p>';return api("POST","/import/check",{article:d});}).then(function(r){b.disabled=false;
+      if(!r.ok){doc=null;res.innerHTML=issues(r.errors,"bad","Нужно исправить: "+r.errors.length)+issues(r.warnings,"","Стоит посмотреть");return;}
+      doc=d;var st=r.stats;
+      res.innerHTML='<div class="imp-ok"><p class="k">Ошибок нет</p><h3>'+nb(r.summary.title)+'</h3><p class="m">aktuality.ru/blog/'+h(r.summary.slug)+'/<br>'+num(st.chars)+'&nbsp;'+plural(st.chars,"знак","знака","знаков")+' · '+st.h2+'&nbsp;H2 · '+st.images+'&nbsp;'+plural(st.images,"картинка","картинки","картинок")+' в&nbsp;тексте · '+st.internal_links+'&nbsp;'+plural(st.internal_links,"ссылка","ссылки","ссылок")+' на&nbsp;сайт · '+r.summary.reading_min+'&nbsp;мин чтения</p>'+
+        '<div class="acts-row"><button class="btn" id="ipv">Предпросмотр</button><button class="btn primary" id="mk">Создать черновик</button></div></div>'+issues(r.warnings,"","Стоит посмотреть");
+      $("#ipv",s).onclick=function(){openPreview(r.html);};
+      $("#mk",s).onclick=function(){var m=this;m.disabled=true;m.textContent="Сохраняем картинки и текст…";
+        api("POST","/import",{article:doc}).then(function(x){close();toast("Черновик создан");go("#/edit/"+x.article.id);})
+        .catch(function(e){m.disabled=false;m.textContent="Создать черновик";if(e.errors)res.insertAdjacentHTML("afterbegin",issues(e.errors,"bad","Не получилось сохранить"));else toast(e.message,true);});};
+    }).catch(function(e){b.disabled=false;res.innerHTML=issues([{path:"сервер",message:e.message}],"bad","Не получилось проверить");});
+  }
+}
+
+/* ---------- агент ---------- */
+var CLIENTS=[["cursor","Cursor"],["code","Claude Code"],["desktop","Claude Desktop"],["any","Другой клиент"]];
+var agentClient="cursor";
+function snippet(kind,url,tok){var auth="Bearer "+tok;
+  if(kind==="cursor")return {file:"Файл .cursor/mcp.json в проекте или ~/.cursor/mcp.json",code:JSON.stringify({mcpServers:{"aktuality-blog":{url:url,headers:{Authorization:auth}}}},null,2)};
+  if(kind==="code")return {file:"Команда в терминале",code:'claude mcp add --transport http aktuality-blog '+url+' --header "Authorization: '+auth+'"'};
+  if(kind==="desktop")return {file:"Файл claude_desktop_config.json (Настройки → Developer → Edit Config), нужен Node.js",code:JSON.stringify({mcpServers:{"aktuality-blog":{command:"npx",args:["-y","mcp-remote",url,"--header","Authorization:$"+"{AKT_TOKEN}"],env:{AKT_TOKEN:auth}}}},null,2)};
+  return {file:"Общий mcp.json: подходит клиентам с поддержкой Streamable HTTP",code:JSON.stringify({mcpServers:{"aktuality-blog":{type:"http",url:url,headers:{Authorization:auth}}}},null,2)};}
+function viewAgent(){
+  document.title="Агент — кабинет Актуалити";
+  var pg=shell("ag");
+  pg.innerHTML='<div class="ph"><div><h1>Агент</h1><p>ИИ-агент пишет статьи и&nbsp;сохраняет их черновиками. Публикуете вы.</p></div></div><div id="ag"><p class="load">Загружаем…</p></div>';
+  api("GET","/agent").then(function(d){drawAgent(d,null);}).catch(function(e){$("#ag").innerHTML='<div class="note">'+h(e.message)+'</div>';});
+}
+function drawAgent(d,secret){
+  var t=d.token,url=d.mcp_url,box=$("#ag");if(!box)return;
+  var tokHtml;
+  if(secret)tokHtml='<div class="secret"><code id="sec">'+h(secret)+'</code><button class="btn dark" id="cps">Скопировать</button></div><p class="warn">Токен показываем один раз. Сохраните его в&nbsp;настройках агента: потом в&nbsp;кабинете его не&nbsp;увидеть. Не&nbsp;пересылайте токен в&nbsp;общие чаты.</p>';
+  else if(t.active)tokHtml='<p class="tk">Токен выдан '+date(t.created)+', заканчивается на&nbsp;<code>…'+h(t.hint)+'</code>. '+(t.last_used?"Агент заходил "+date(t.last_used)+" в "+time(t.last_used)+".":"Агент ещё не&nbsp;подключался.")+'</p><div class="acts-row"><button class="btn" id="renew">Выпустить новый</button><button class="btn danger" id="revoke">Отозвать</button></div>';
+  else tokHtml='<p class="tk">Токена пока нет. Он нужен, чтобы агент подключился к&nbsp;блогу от&nbsp;вашего имени.</p><button class="btn primary" id="mktok">Создать токен</button>';
+  box.innerHTML=
+    '<section class="ag"><span class="ag-n">1</span><div><h2>Навык для агента</h2><p>Файл skill.md учит агента писать статьи для блога: о&nbsp;чём и&nbsp;для кого, каким языком, как с&nbsp;SEO и&nbsp;картинками, и&nbsp;как оформить статью в&nbsp;JSON. Отправьте файл своему агенту или положите в&nbsp;его папку навыков.</p><div class="acts-row"><a class="btn dark" href="/admin/skill.md" download="aktuality-blog-skill.md">Скачать skill.md</a><a class="btn" href="/admin/article.example.json" download="primer-stati.json">Пример статьи</a><a class="btn" href="/admin/article.schema.json" download="article.schema.json">Схема JSON</a></div></div></section>'+
+    '<section class="ag"><span class="ag-n">2</span><div><h2>Личный токен</h2>'+tokHtml+'</div></section>'+
+    '<section class="ag"><span class="ag-n">3</span><div><h2>Подключение по&nbsp;MCP</h2><p>Адрес сервера блога:</p><div class="secret"><code>'+h(url)+'</code><button class="btn" id="cpu">Скопировать</button></div>'+
+      '<div class="seg cl" id="cl">'+CLIENTS.map(function(c){return '<button data-c="'+c[0]+'"'+(c[0]===agentClient?' class="on"':'')+'>'+c[1]+'</button>';}).join("")+'</div><p class="file" id="sf"></p><div class="snip-code"><pre id="sc"></pre><button class="btn" id="cpc">Скопировать</button></div>'+
+      '<p class="hint">'+(secret?"В&nbsp;настройки уже подставлен ваш новый токен.":"Вместо ВАШ_ТОКЕН вставьте токен из&nbsp;шага 2.")+' После подключения у&nbsp;агента появятся инструменты блога: правила, страницы сайта для ссылок, проверка статьи, черновики и&nbsp;загрузка картинок. Публикации среди них нет, её делаете вы.</p></div></section>'+
+    '<section class="ag"><span class="ag-n">4</span><div><h2>Без MCP</h2><p>Агент может прислать готовый файл .json. Загрузите его в&nbsp;разделе «Статьи» кнопкой «Создать из&nbsp;JSON»: кабинет проверит файл, покажет превью и&nbsp;сохранит черновик.</p><a class="btn" href="#/">К&nbsp;статьям</a></div></section>';
+  function drawSnip(){var sn=snippet(agentClient,url,secret||"ВАШ_ТОКЕН");$("#sf").textContent=sn.file;$("#sc").textContent=sn.code;$$("#cl button").forEach(function(b){b.classList.toggle("on",b.dataset.c===agentClient);});}
+  drawSnip();
+  $("#cl").onclick=function(e){if(e.target.dataset.c){agentClient=e.target.dataset.c;drawSnip();}};
+  $("#cpu").onclick=function(){copy(url,this);};
+  $("#cpc").onclick=function(){copy($("#sc").textContent,this);};
+  if($("#cps"))$("#cps").onclick=function(){copy(secret,this);};
+  function make(){api("POST","/agent/token",{}).then(function(r){drawAgent({token:r.token,mcp_url:r.mcp_url},r.secret);toast("Токен создан");}).catch(function(e){toast(e.message,true);});}
+  if($("#mktok"))$("#mktok").onclick=make;
+  if($("#renew"))$("#renew").onclick=function(){confirmBox("Выпустить новый токен?","Старый токен сразу перестанет работать. Агенту понадобится новый.","Выпустить").then(function(ok){if(ok)make();});};
+  if($("#revoke"))$("#revoke").onclick=function(){confirmBox("Отозвать токен?","Агент больше не сможет подключиться к блогу, пока вы не выпустите новый токен.","Отозвать").then(function(ok){if(!ok)return;api("DELETE","/agent/token").then(function(r){drawAgent({token:r.token,mcp_url:url},null);toast("Токен отозван");}).catch(function(e){toast(e.message,true);});});};
 }
 
 /* ---------- аналитика ---------- */

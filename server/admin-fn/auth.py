@@ -152,3 +152,55 @@ def note_fail(store, login, ip):
 
 def clear_fails(store, login):
     store.delete(DATA, _rl_key("login", login or "-"))
+
+
+# --- токены ИИ-агентов (MCP) ---
+AGENT_PREFIX = "akt_"
+
+
+def create_agent_token(store, login):
+    """Новый токен агента. Старый токен этого пользователя сразу перестаёт работать."""
+    user = get_user(store, login)
+    revoke_agent_token(store, login, user)
+    user = get_user(store, login)
+    token = AGENT_PREFIX + secrets.token_urlsafe(32)
+    th = _sha(token)
+    now = int(time.time())
+    put_json(store, DATA, f"agent-tokens/{th}.json", {"login": login, "created": now})
+    user["agent"] = {"hash": th, "created": now, "hint": token[-4:]}
+    save_user(store, user)
+    return token
+
+
+def revoke_agent_token(store, login, user=None):
+    user = user or get_user(store, login)
+    old = (user or {}).get("agent")
+    if old:
+        store.delete(DATA, f"agent-tokens/{old['hash']}.json")
+        user.pop("agent", None)
+        save_user(store, user)
+
+
+def get_agent_user(store, token):
+    if not token or not token.startswith(AGENT_PREFIX) or len(token) > 100:
+        return None
+    th = _sha(token)
+    rec = get_json(store, DATA, f"agent-tokens/{th}.json")
+    if not rec:
+        return None
+    user = get_user(store, rec["login"])
+    if not user or (user.get("agent") or {}).get("hash") != th:
+        return None
+    now = int(time.time())
+    if now - rec.get("last_used", 0) > 600:
+        rec["last_used"] = now
+        put_json(store, DATA, f"agent-tokens/{th}.json", rec)
+    return user
+
+
+def agent_info(store, user):
+    a = user.get("agent")
+    if not a:
+        return {"active": False}
+    rec = get_json(store, DATA, f"agent-tokens/{a['hash']}.json") or {}
+    return {"active": True, "created": a.get("created"), "hint": a.get("hint"), "last_used": rec.get("last_used")}
