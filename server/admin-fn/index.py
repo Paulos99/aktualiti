@@ -185,7 +185,7 @@ def route(st, method, path, headers, q, event, origin, ip):
     if path == "/import/check" and method == "POST":
         doc = _body(event).get("article")
         errors, warnings, stats = aj.validate(doc)
-        out = {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
+        out = {"ok": not errors, "errors": errors, "stats": {"images": stats.get("images", 0)}}
         if not errors:
             art = aj.to_internal(doc, aj.resolve_images(st, doc, preview=True))
             art.update({"author": me, "created": int(time.time()), "updated": int(time.time()),
@@ -529,8 +529,8 @@ def mcp_tool(st, user, name, args):
         return dict(_art_brief(art), article=aj.from_internal(art))
     if name == "validate_article":
         errors, warnings, stats = aj.validate(args.get("article"))
-        return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats,
-                "note": "Картинки по ссылкам скачаются при create_draft: проверьте, что ссылки открываются без входа."}
+        return {"ok": not errors, "errors": errors,
+                "note": "Проверен формат. Картинки по ссылкам скачаются при create_draft: ссылки должны открываться без входа."}
     if name == "create_draft":
         art, warnings = create_from_doc(st, args.get("article"), me, "agent")
         return {"ok": True, "id": art["id"], "title": art["title"], "slug": art["slug"], "edit_url": EDIT_URL + art["id"],

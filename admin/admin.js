@@ -126,7 +126,7 @@ function shrink(file){return new Promise(function(res,rej){
 function uploadImage(kind){return pickImage().then(function(f){if(!f)return null;toast("Загружаем фото…");return shrink(f).then(function(data){return api("POST","/images",{data:data,kind:kind});}).then(function(r){var t=$(".toast");if(t)t.remove();return r;});});}
 
 /* ---------- редактор ---------- */
-var TYPES={p:"Текст",h2:"Заголовок",h3:"Подзаголовок",quote:"Цитата",ul:"Список",ol:"Нумерация",img:"Фото",faq:"Вопросы",cta:"Призыв",hr:"Разделитель"};
+var TYPES={p:"Текст",h2:"Заголовок",h3:"Подзаголовок",quote:"Цитата",ul:"Список",ol:"Нумерация",img:"Фото",table:"Таблица",faq:"Вопросы",cta:"Призыв",hr:"Разделитель"};
 function fqItem(it){var x=el('<div class="fq"><input class="fq-q" placeholder="Вопрос"><div class="fq-a" contenteditable="true" data-ph="Ответ"></div></div>');$(".fq-q",x).value=it.q||"";$(".fq-a",x).innerHTML=it.a||"";return x;}
 function viewEditor(id){
   document.title="Редактор — кабинет Актуалити";
@@ -164,6 +164,9 @@ function editor(A){
     else if(t==="img"){n=el('<div class="blk img">'+ctl()+'</div>');n.insertBefore(b.src?el('<figure><img alt=""><input class="cap" placeholder="Подпись к фото"><input class="alt-in" placeholder="Что на фото, для поисковиков (alt)"></figure>'):el('<button type="button" class="up" style="width:100%;background:none"><span class="btn dark" style="pointer-events:none">Выбрать фото</span></button>'),n.firstChild);
       if(b.src){$("img",n).src=b.src;$(".cap",n).value=b.caption||"";$(".alt-in",n).value=b.alt||"";}
       n._img=b.src?{src:b.src,sm:b.sm,w:b.w,h:b.h}:null;}
+    else if(t==="table"){var hd=b.head&&b.head.length?b.head:null,rw=b.rows&&b.rows.length?b.rows:[["",""],["",""]];var nc=(hd||rw[0]).length;
+      n=el('<div class="blk table"><div class="tb-in"><table class="tb"></table></div><div class="tb-acts"><button type="button" class="btn quiet" data-tb="row">+ Строка</button><button type="button" class="btn quiet" data-tb="col">+ Колонка</button><button type="button" class="btn quiet" data-tb="delrow">− Строка</button><button type="button" class="btn quiet" data-tb="delcol">− Колонка</button></div><input class="cap" placeholder="Подпись к таблице">'+ctl()+'</div>');
+      var tb=$(".tb",n);tb.innerHTML='<thead><tr>'+(hd||rw[0].map(function(){return "";})).map(function(c){return '<th contenteditable="true">'+c+'</th>';}).join("")+'</tr></thead><tbody>'+rw.map(function(r){return '<tr>'+r.map(function(c){return '<td contenteditable="true">'+c+'</td>';}).join("")+'</tr>';}).join("")+'</tbody>';$(".cap",n).value=b.caption||"";}
     else if(t==="faq"){n=el('<div class="blk faq"><input class="fq-t" placeholder="Заголовок блока"><div class="fq-list"></div><button type="button" class="btn quiet fq-add">+ Вопрос</button>'+ctl()+'</div>');$(".fq-t",n).value=b.title||"Частые вопросы";(b.items&&b.items.length?b.items:[{}]).forEach(function(it){$(".fq-list",n).appendChild(fqItem(it));});}
     else if(t==="cta"){n=el('<div class="blk cta"><input class="ct-t" placeholder="Заголовок призыва"><input class="ct-x" placeholder="Текст, можно оставить пустым"><div class="ct-row"><input class="ct-b" placeholder="Текст кнопки"><input class="ct-u" placeholder="Ссылка кнопки" spellcheck="false"></div>'+ctl()+'</div>');$(".ct-t",n).value=b.title||"";$(".ct-x",n).value=b.text||"";$(".ct-b",n).value=b.button||"Обсудить сайт";$(".ct-u",n).value=b.url||"/#order";}
     else if(t==="hr")n=el('<div class="blk hr" tabindex="0"><hr>'+ctl()+'</div>');
@@ -180,6 +183,12 @@ function editor(A){
   $("#add").onclick=function(e){var t=e.target.dataset.t;if(t)addBlock(t);};
   bl.addEventListener("click",function(e){var b=e.target.closest("[data-a]"),blk=e.target.closest(".blk");
     if(blk&&blk.dataset.t==="img"&&e.target.closest(".up")){pickPhoto(blk);return;}
+    var tbb=e.target.closest("[data-tb]");if(blk&&tbb){var tb=$(".tb",blk),k=tbb.dataset.tb,trs=$$("tr",tb);
+      if(k==="row"){var nr=document.createElement("tr");nr.innerHTML=$$("th",tb).map(function(){return '<td contenteditable="true"></td>';}).join("");$("tbody",tb).appendChild(nr);}
+      if(k==="col"&&$$("th",tb).length<6)trs.forEach(function(tr,i){var c=document.createElement(i?"td":"th");c.contentEditable="true";tr.appendChild(c);});
+      if(k==="delrow"&&$$("tbody tr",tb).length>1)$("tbody",tb).lastElementChild.remove();
+      if(k==="delcol"&&$$("th",tb).length>1)trs.forEach(function(tr){tr.lastElementChild.remove();});
+      changed();return;}
     if(blk&&e.target.closest(".fq-add")){var q=fqItem({});$(".fq-list",blk).appendChild(q);$(".fq-q",q).focus();changed();return;}
     if(!b)return;var a=b.dataset.a;
     if(a==="up"&&blk.previousElementSibling)blk.previousElementSibling.before(blk);
@@ -220,6 +229,7 @@ function editor(A){
       if(t==="quote")return {type:"quote",html:ce.innerHTML,cite:$(".cite",n).value};
       if(t==="ul"||t==="ol")return {type:t,items:$$("li",ce).map(function(li){return li.innerHTML;})};
       if(t==="img")return n._img?Object.assign({type:"img",caption:$(".cap",n).value},n._img,{alt:$(".alt-in",n).value}):null;
+      if(t==="table")return {type:"table",head:$$("th",n).map(function(c){return c.innerHTML;}),rows:$$("tbody tr",n).map(function(tr){return $$("td",tr).map(function(c){return c.innerHTML;});}),caption:$(".cap",n).value};
       if(t==="faq")return {type:"faq",title:$(".fq-t",n).value,items:$$(".fq",n).map(function(x){return {q:$(".fq-q",x).value,a:$(".fq-a",x).innerHTML};})};
       if(t==="cta")return {type:"cta",title:$(".ct-t",n).value,text:$(".ct-x",n).value,button:$(".ct-b",n).value,url:$(".ct-u",n).value};
       if(t==="hr")return {type:"hr"};}).filter(Boolean);
@@ -312,10 +322,10 @@ function importJson(){
     var d;try{d=JSON.parse(txt);}catch(e){res.innerHTML=issues([{path:"JSON",message:"файл не читается как JSON. Частые причины: запятая после последнего элемента, комментарии, кавычки «ёлочки» вместо прямых. ("+e.message+")"}],"bad","Не получилось прочитать");return;}
     var b=$("#chk",s);b.disabled=true;
     bigImages(d).then(function(){res.innerHTML='<p class="load" style="padding:20px 0">Проверяем…</p>';return api("POST","/import/check",{article:d});}).then(function(r){b.disabled=false;
-      if(!r.ok){doc=null;res.innerHTML=issues(r.errors,"bad","Нужно исправить: "+r.errors.length)+issues(r.warnings,"","Стоит посмотреть");return;}
+      if(!r.ok){doc=null;res.innerHTML=issues(r.errors,"bad","Нужно исправить: "+r.errors.length);return;}
       doc=d;var st=r.stats;
-      res.innerHTML='<div class="imp-ok"><p class="k">Ошибок нет</p><h3>'+nb(r.summary.title)+'</h3><p class="m">aktuality.ru/blog/'+h(r.summary.slug)+'/<br>'+num(st.chars)+'&nbsp;'+plural(st.chars,"знак","знака","знаков")+' · '+st.h2+'&nbsp;H2 · '+st.images+'&nbsp;'+plural(st.images,"картинка","картинки","картинок")+' в&nbsp;тексте · '+st.internal_links+'&nbsp;'+plural(st.internal_links,"ссылка","ссылки","ссылок")+' на&nbsp;сайт · '+r.summary.reading_min+'&nbsp;мин чтения</p>'+
-        '<div class="acts-row"><button class="btn" id="ipv">Предпросмотр</button><button class="btn primary" id="mk">Создать черновик</button></div></div>'+issues(r.warnings,"","Стоит посмотреть");
+      res.innerHTML='<div class="imp-ok"><p class="k">Файл в&nbsp;порядке</p><h3>'+nb(r.summary.title)+'</h3><p class="m">aktuality.ru/blog/'+h(r.summary.slug)+'/<br>'+st.images+'&nbsp;'+plural(st.images,"картинка","картинки","картинок")+' в&nbsp;тексте · '+r.summary.reading_min+'&nbsp;мин чтения</p>'+
+        '<div class="acts-row"><button class="btn" id="ipv">Предпросмотр</button><button class="btn primary" id="mk">Создать черновик</button></div></div>';
       $("#ipv",s).onclick=function(){openPreview(r.html);};
       $("#mk",s).onclick=function(){var m=this;m.disabled=true;m.textContent="Сохраняем картинки и текст…";
         api("POST","/import",{article:doc}).then(function(x){close();toast("Черновик создан");go("#/edit/"+x.article.id);})

@@ -9,7 +9,7 @@ import images
 FORMAT = "aktuality-article/1"
 SITE = "https://aktuality.ru"
 BLOCKS = {"p": "абзац", "h2": "подзаголовок H2", "h3": "подзаголовок H3", "ul": "список", "ol": "нумерованный список",
-          "quote": "цитата", "image": "картинка", "faq": "вопросы и ответы", "cta": "призыв", "hr": "разделитель"}
+          "quote": "цитата", "table": "таблица", "image": "картинка", "faq": "вопросы и ответы", "cta": "призыв", "hr": "разделитель"}
 LINK_RE = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+)\)")
 URL_OK = re.compile(r"^(https?://[^\s\"<>]+|/[^\s\"<>]*|#[\w-]+|mailto:[^\s\"<>]+|tel:\+?[\d\s()-]+)$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -76,7 +76,7 @@ def _image(p, d, path, kind):
 
 
 def validate(doc):
-    """Возвращает (errors, warnings, stats). Ошибки мешают сохранить, предупреждения нет."""
+    """Техническая проверка формата. Возвращает (errors, warnings, stats); warnings всегда пустой, оставлен для совместимости."""
     p = _P()
     if not isinstance(doc, dict):
         p.err("$", "файл должен быть JSON-объектом в фигурных скобках { … }")
@@ -89,20 +89,15 @@ def validate(doc):
         if not isinstance(slug, str) or not SLUG_RE.match(slug) or len(slug) > 70:
             p.err("slug", "адрес: только латиница, цифры и дефис, до 70 знаков, например kak-vybrat-sait")
     seo = doc.get("seo")
-    if not isinstance(seo, dict):
-        p.err("seo", "нужен блок seo: {\"title\": \"…\", \"description\": \"…\"}")
-    else:
-        st = _str(p, seo, "title", "seo.title", True, 60, "заголовок для поиска")
-        sd = _str(p, seo, "description", "seo.description", True, 160, "описание для поиска")
-        if sd and len(sd) < 70:
-            p.warn("seo.description", f"описание короткое ({_zn(len(sd))}), лучше 120–160")
-        if st and len(st) < 25:
-            p.warn("seo.title", f"заголовок для поиска короткий ({_zn(len(st))}), лучше 45–60")
+    if seo is not None:
+        if not isinstance(seo, dict):
+            p.err("seo", "seo задаётся объектом: {\"title\": \"…\", \"description\": \"…\"}")
+        else:
+            _str(p, seo, "title", "seo.title", False, 120)
+            _str(p, seo, "description", "seo.description", False, 300)
     lead_key = "lead" if "lead" in doc else "excerpt"
     _str(p, doc, lead_key, lead_key, True, 600, "лид, пара предложений о чём статья")
-    if doc.get("cover") is None:
-        p.warn("cover", "нет обложки: в ленте блога и в соцсетях статья будет без картинки")
-    else:
+    if doc.get("cover") is not None:
         _image(p, doc["cover"], "cover", "cover")
     tags = doc.get("tags")
     if tags is not None:
@@ -152,6 +147,22 @@ def validate(doc):
             s = _str(p, b, "text", path + ".text", True, 4000, "текст цитаты")
             _str(p, b, "cite", path + ".cite", False, 200)
             texts.append(s)
+        elif t == "table":
+            head, rows = b.get("head"), b.get("rows")
+            if head is not None and (not isinstance(head, list) or not all(isinstance(c, str) for c in head)):
+                p.err(path + ".head", "шапка таблицы: список строк [\"Колонка 1\", \"Колонка 2\"]")
+            if not isinstance(rows, list) or not rows or not all(isinstance(r, list) and r and all(isinstance(c, str) for c in r) for r in rows):
+                p.err(path + ".rows", "строки таблицы: список списков строк [[\"а\", \"б\"], [\"в\", \"г\"]]")
+            else:
+                if len(rows) > 60:
+                    p.err(path + ".rows", "строк можно до 60")
+                cols = {len(r) for r in rows} | ({len(head)} if isinstance(head, list) and head else set())
+                if len(cols) > 1:
+                    p.err(path + ".rows", "во всех строках и в шапке должно быть одинаковое число ячеек")
+                if max(cols) > 6:
+                    p.err(path + ".rows", "колонок можно до 6")
+                texts += [c for r in rows for c in r]
+            _str(p, b, "caption", path + ".caption", False, 300)
         elif t == "image":
             _image(p, b, path, "body")
             stats["images"] += 1
@@ -187,19 +198,6 @@ def validate(doc):
             stats["internal_links"] += 1
         elif u.startswith("http"):
             stats["external_links"] += 1
-    if not p.errors and body:
-        if stats["chars"] < 6000:
-            p.warn("body", f"текста {_zn(stats['chars'])}, для SEO-статьи лучше 6–12 тысяч")
-        elif stats["chars"] > 14000:
-            p.warn("body", f"текста {_zn(stats['chars'])}, длинновато: лучше 6–12 тысяч или разбить на две статьи")
-        if stats["h2"] < 2:
-            p.warn("body", "мало подзаголовков H2: читателю и поисковику проще, когда текст разбит на разделы")
-        if stats["internal_links"] < 2:
-            p.warn("body", "меньше двух ссылок на aktuality.ru: добавьте 2–4 ссылки на наши страницы и статьи")
-        if stats["images"] < 2:
-            p.warn("body", "в тексте меньше двух картинок, лучше 2–5")
-        if title and len(title) > 90:
-            p.warn("title", "длинный заголовок, лучше до 80–90 знаков")
     return p.errors, p.warnings, stats
 
 
@@ -308,6 +306,10 @@ def to_internal(doc, imgs):
             art["blocks"].append({"type": t, "items": [md_inline(x) for x in b.get("items") or []]})
         elif t == "quote":
             art["blocks"].append({"type": "quote", "html": md_inline(b.get("text")), "cite": content.plain(b.get("cite"))[:200]})
+        elif t == "table":
+            art["blocks"].append({"type": "table", "head": [md_inline(c) for c in b.get("head") or []],
+                                  "rows": [[md_inline(c) for c in r] for r in b.get("rows") or []],
+                                  "caption": content.plain(b.get("caption"))[:300]})
         elif t == "image":
             img = imgs.get(f"body[{i}]")
             if img:
@@ -355,6 +357,13 @@ def from_internal(art):
             if b.get("cite"):
                 q["cite"] = _pl(b["cite"])
             body.append(q)
+        elif t == "table":
+            tb = {"type": "table", "rows": [[html_to_md(c) for c in r] for r in b["rows"]]}
+            if b.get("head"):
+                tb["head"] = [html_to_md(c) for c in b["head"]]
+            if b.get("caption"):
+                tb["caption"] = _pl(b["caption"])
+            body.append(tb)
         elif t == "img":
             im = {"type": "image", "url": _abs(b["src"]), "alt": _pl(b.get("alt") or b.get("caption"))}
             if b.get("caption"):

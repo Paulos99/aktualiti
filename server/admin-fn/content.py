@@ -134,6 +134,13 @@ def clean_blocks(blocks):
                 out.append(img)
         elif t == "hr":
             out.append({"type": "hr"})
+        elif t == "table":
+            rows = [[clean_inline(c, 2000) for c in r[:6]] for r in (b.get("rows") or [])[:60] if isinstance(r, list)]
+            rows = [r for r in rows if any(plain(c) for c in r)]
+            head = [clean_inline(c, 500) for c in (b.get("head") or [])[:6]]
+            if rows:
+                out.append({"type": "table", "head": head if any(plain(c) for c in head) else [], "rows": rows,
+                            "caption": plain(b.get("caption"))[:300]})
         elif t == "faq":
             items = []
             for it in (b.get("items") or [])[:30]:
@@ -165,6 +172,8 @@ def reading_minutes(art):
             words += sum(len(plain(i).split()) for i in b["items"])
         elif b["type"] == "img":
             words += 12  # взгляд на фото
+        elif b["type"] == "table":
+            words += sum(len(plain(c).split()) for r in b["rows"] for c in r)
         elif b["type"] == "faq":
             words += sum(len(plain(i["q"] + " " + i["a"]).split()) for i in b["items"])
         elif b["type"] == "cta":

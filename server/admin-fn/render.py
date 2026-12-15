@@ -134,6 +134,11 @@ def render_blocks(blocks):
             out.append(f'<figure class="b-fig">{img_tag(b, b.get("alt") or b.get("caption") or "", sizes="(min-width:1000px) 960px, 100vw")}{cap}</figure>')
         elif k == "hr":
             out.append('<hr>')
+        elif k == "table":
+            th = "<thead><tr>" + "".join(f"<th>{c}</th>" for c in b["head"]) + "</tr></thead>" if b.get("head") else ""
+            tr = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in b["rows"])
+            cap = f"<figcaption>{t(b['caption'])}</figcaption>" if b.get("caption") else ""
+            out.append(f'<figure class="a-table"><div class="a-table-in"><table>{th}<tbody>{tr}</tbody></table></div>{cap}</figure>')
         elif k == "faq":
             qa = "".join(f'<div class="a-faq-q"><h3>{t(i["q"])}</h3><p>{i["a"]}</p></div>' for i in b["items"])
             out.append(f'<section class="a-faq"><h2>{t(b.get("title") or "Частые вопросы")}</h2>{qa}</section>')

@@ -32,7 +32,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
      "annotations": {"readOnlyHint": True}},
     {"name": "validate_article", "title": "Проверить статью",
-     "description": "Проверяет статью без сохранения: ошибки (мешают сохранить) и предупреждения по SEO и объёму, с путём к полю.",
+     "description": "Проверяет формат статьи без сохранения: обязательные поля, типы блоков, картинки. Ошибки с путём к полю.",
      "inputSchema": {"type": "object", "properties": {"article": ARTICLE}, "required": ["article"]},
      "annotations": {"readOnlyHint": True}},
     {"name": "create_draft", "title": "Создать черновик",

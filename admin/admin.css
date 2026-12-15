@@ -271,3 +271,12 @@ textarea.inp{resize:vertical;min-height:90px;line-height:1.5}
 .blk.cta .ct-b{width:auto;flex:none;max-width:240px;padding:11px 20px;border-radius:24px;background:var(--coral);font-weight:700}
 .blk.cta .ct-u{flex:1;min-width:140px;font-size:14px;color:rgba(255,255,255,.6)}
 @media (max-width:980px){.blk.cta>.ctl button{color:rgba(255,255,255,.7)}}
+.blk.table{margin:14px 0}
+.tb-in{overflow-x:auto}
+.tb{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}
+.tb th,.tb td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;outline:none;min-width:80px}
+.tb th{font:700 14px/1.3 Montserrat,sans-serif;border-bottom:2px solid var(--ink)}
+.tb th:empty::before{content:"Колонка";color:#c3bab5}
+.tb-acts{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
+.tb-acts .btn{min-height:34px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.blk.table .cap{width:100%;margin-top:6px;border:0;background:none;outline:none;color:var(--mute);font-size:15px}
