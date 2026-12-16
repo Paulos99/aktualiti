@@ -1,0 +1,32 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+/* кабинет */
+.sec{padding:130px 0}
+.cab .head{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:end}
+.screens{position:relative;margin-top:52px;padding-right:200px}
+.browser{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 40px 100px rgba(43,37,38,.16)}
+.browser .bar{height:44px;background:var(--ink);display:flex;align-items:center;padding:0 18px;gap:14px;color:rgba(255,255,255,.75);font-size:14px}
+.browser .bar i{width:46px;height:10px;border-radius:5px;background:rgba(255,255,255,.18)}
+.browser .shot{position:relative;aspect-ratio:2880/1280}
+.browser .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top left;transition:opacity .5s var(--ease)}
+.browser .shot img.off{opacity:0}
+.phone{position:absolute;right:0;bottom:-60px;width:250px;aspect-ratio:.462;background:#120f10;border-radius:34px;padding:8px;box-shadow:0 30px 80px rgba(43,37,38,.3),inset 0 0 0 1px rgba(255,255,255,.14)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:27px}
+.list{margin-top:110px;list-style:none}
+.list li{display:flex;justify-content:space-between;align-items:baseline;gap:40px;padding:.2em 0;border-top:1.5px solid rgba(43,37,38,.16);font-family:Montserrat;font-weight:800;font-size:clamp(30px,4.6vw,68px);letter-spacing:-.035em;line-height:1.1}
+.list li small{font-family:Onest;font-weight:500;font-size:17px;letter-spacing:0;color:var(--mute);max-width:330px;line-height:1.4;text-align:right}
+.phones .phone{bottom:auto;width:270px}
+@media (max-width:1100px){.band .grid,.cab .head,.mods,.order .grid{grid-template-columns:1fr;gap:44px}}
+@media (max-width:860px){.sec,.band{padding:84px 0}.screens{padding-right:0}.phone{width:150px;border-radius:24px;padding:5px;bottom:-50px;right:-6px}.phone img{border-radius:20px}.list{margin-top:100px}.list li{flex-direction:column;gap:6px;font-size:30px}.list li small{text-align:left;font-size:15px}.phones .phone{width:190px;border-radius:28px;padding:6px}}
+@media (max-width:1100px) and (min-width:861px){.screens{padding-top:64px}.screens .phone{bottom:-40px}}
+@media (max-width:860px){.screens{padding-bottom:64px}.screens .phone{top:14px;bottom:auto;right:10px;width:124px}}
+@media (max-width:600px){.screens .phone{width:112px;top:12px;right:8px}}
+@media (max-width:860px){.screens{margin-top:36px}}
+/* ---- кабинет: сборка блока ---- */
+.cab .cabgrid>.list{margin-top:26px}
+@media (min-width:861px){.cab .h2{font-size:clamp(40px,4.4vw,64px);text-wrap:balance}.cab .cabgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:64px;margin-top:64px;align-items:start}.cab .cabL{position:relative;padding-bottom:262px}.cab .cabL .screens{margin:0;padding:0}.cab .cabL .screens .phone{top:calc(100% - 44px);bottom:auto;right:28px;width:200px}.cab .cabL .demo-lead{margin-top:40px;max-width:none;padding-right:260px;font-size:18px}.cab .cabgrid>.list{margin:0;display:grid;gap:12px}.cab .list li{display:block;padding:0;border:0;font:inherit;letter-spacing:inherit}.cab .lb{width:100%;margin:0;padding:24px 28px;border-radius:16px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;row-gap:6px;align-items:center;transition:background .3s}.cab .lb .lt{grid-column:1;flex:none;font-family:Montserrat;font-weight:800;font-size:clamp(21px,1.75vw,27px);letter-spacing:-.03em;line-height:1.12}.cab .lb .ls{grid-column:1;grid-row:2;max-width:none;text-align:left;font-size:16px;line-height:1.4}.cab .lb .lo{grid-column:2;grid-row:1/span 2;font-size:0;gap:0}.cab .lb .lo i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;font-size:22px;transition:transform .3s var(--ease),background .3s,color .3s}.cab .lb:hover .lo i,.cab .lb:focus-visible .lo i{background:#fff;color:var(--ink);transform:translateX(4px)}}
+@media (min-width:861px) and (max-width:1100px){.cab .cabgrid{grid-template-columns:1fr;gap:56px}.cab .cabL{padding-bottom:290px}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}
+.top .logo .lt{display:inline-block;max-width:180px;margin-left:13px;overflow:hidden;white-space:nowrap;transition:max-width var(--d) var(--e),margin var(--d) var(--e),opacity .3s ease}
+.top.scrolled .logo .lt{max-width:0;margin-left:0;opacity:0}
+@media (max-width:420px){.top .logo .lt{margin-left:9px}}

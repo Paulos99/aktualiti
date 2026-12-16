@@ -1,0 +1,24 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+/* кабинет */
+.sec{padding:130px 0}
+/* ниши */
+.niches{background:var(--paper)}
+.ncards{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:64px}
+.nc{position:relative;display:block;border-radius:16px;overflow:hidden;min-height:560px;color:#fff}
+.nc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
+.nc:hover img{transform:scale(1.04)}
+.nc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(34,29,30,0) 30%,rgba(34,29,30,.86) 100%)}
+.nc .tx{position:absolute;left:44px;right:44px;bottom:42px;z-index:2}
+.nc h3{font-family:Montserrat;font-weight:800;font-size:clamp(28px,2.8vw,42px);max-width:15em;letter-spacing:-.03em;line-height:1}
+.nc p{margin-top:12px;font-size:18px;color:rgba(255,255,255,.85);max-width:460px}
+.nc .go{display:inline-block;margin-top:20px;font-weight:700;color:var(--peach);border-bottom:1.5px solid var(--peach);padding-bottom:2px}
+.mods{margin-top:120px;display:grid;grid-template-columns:.8fr 1.2fr;gap:70px}
+.mods .lead{margin-top:20px}
+.ml{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+.ml li{padding:22px 0;border-top:1.5px solid rgba(43,37,38,.14)}
+.ml b{display:block;font-family:Montserrat;font-weight:800;font-size:24px;letter-spacing:-.015em}
+.ml span{display:block;margin-top:4px;font-size:15.5px;color:var(--mute);line-height:1.45}
+@media (max-width:1100px){.band .grid,.cab .head,.mods,.order .grid{grid-template-columns:1fr;gap:44px}}
+@media (max-width:860px){.sec,.band{padding:84px 0}.ncards{grid-template-columns:1fr}.nc{min-height:440px}.nc .tx{left:24px;right:24px;bottom:28px}.mods{margin-top:84px}.ml{grid-template-columns:1fr}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}

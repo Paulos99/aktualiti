@@ -1,0 +1,28 @@
+<!-- Источник: index.html, строки 331–357 (на 16.12.2026). Заменить тексты и картинки под клиента. -->
+<section class="order" id="order">
+  <div class="wrap grid">
+    <div id="contacts">
+      <h2 class="h2 rv">Обсудим ваш сайт</h2>
+      <p class="lead rv">Оставьте контакты, покажем демо для вашей сферы.</p>
+      <ul class="ct rv">
+        <li><b><a href="tel:+70000000000">+7 (___) ___-__-__</a></b></li>
+        <li><a href="mailto:info@example.ru">info@example.ru</a></li>
+      </ul>
+    </div>
+    <form id="lead" class="rv" novalidate>
+      <!-- Заявки уходят в обработчик: обработчик заявок клиента. -->
+      <input type="text" id="hp_check_2614" name="hp_check_2614" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <div class="fields">
+        <label for="f-name">Имя</label><input id="f-name" name="name" autocomplete="name" required>
+        <label for="f-phone">Телефон</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7" required>
+        <label for="f-sphere">Сфера бизнеса</label>
+        <select id="f-sphere" name="sphere"><option>Ресторан или кафе</option><option>Бар</option><option>Клуб</option><option>Музей</option><option>Автосервис</option><option>Салон красоты</option><option>Другое</option></select>
+        <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content"><input type="hidden" name="utm_term">
+        <label class="agree" for="f-agree"><input type="checkbox" id="f-agree" name="agree" value="yes" required aria-describedby="agree-err"><span>Согласен на&nbsp;обработку персональных данных. Подробнее: <a href="consent/" target="_blank" rel="noopener">согласие</a> и&nbsp;<a href="privacy/" target="_blank" rel="noopener">политика обработки персональных данных</a>.</span></label>
+        <p class="agree-err" id="agree-err" role="alert" hidden>Чтобы отправить заявку, отметьте согласие на&nbsp;обработку персональных данных.</p>
+        <button class="btn" type="submit">Отправить заявку</button>
+      </div>
+      <div class="thanks" role="status"><b>Спасибо!</b><span>Мы свяжемся с вами в ближайшее время.</span></div>
+    </form>
+  </div>
+</section>

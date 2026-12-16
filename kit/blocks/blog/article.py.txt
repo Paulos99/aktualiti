@@ -1,0 +1,76 @@
+# Источник: server/admin-fn/render.py, def render_article
+def render_article(art, more=(), preview=False):
+    slug = art["slug"]
+    url = f"{SITE}/blog/{slug}/"
+    title = art.get("seo_title") or art["title"]
+    desc = art.get("seo_desc") or plain(art.get("lead"))[:200] or art["title"]
+    cover = art.get("cover")
+    img_abs = SITE + cover["src"] if cover else None
+    pub = art.get("published_at") or art.get("updated") or art.get("created")
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": art["title"][:110],
+        "description": desc,
+        "datePublished": iso(pub),
+        "dateModified": iso(art.get("updated") or pub),
+        "author": {"@type": "Person", "name": art["author"]["name"]},
+        "publisher": {"@type": "Organization", "name": "Актуалити", "url": SITE + "/",
+                      "logo": {"@type": "ImageObject", "url": SITE + "/icon-512.png"}},
+        "mainEntityOfPage": url,
+        "inLanguage": "ru",
+    }
+    if img_abs:
+        ld["image"] = [img_abs]
+    if art.get("tags"):
+        ld["keywords"] = ", ".join(art["tags"])
+    faq = [i for b in art.get("blocks", []) if b["type"] == "faq" for i in b["items"]]
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Актуалити", "item": SITE + "/"},
+        {"@type": "ListItem", "position": 2, "name": "Блог", "item": SITE + "/blog/"},
+        {"@type": "ListItem", "position": 3, "name": art["title"], "item": url}]}
+    extra = (f'<meta property="article:published_time" content="{iso(pub)}">\n'
+             f'<meta property="article:author" content="{e(art["author"]["name"])}">\n'
+             f'<script type="application/ld+json">{_ld(ld)}</script>\n'
+             f'<script type="application/ld+json">{_ld(crumbs)}</script>')
+    for tag in art.get("tags") or []:
+        extra += f'\n<meta property="article:tag" content="{e(tag)}">'
+    if faq:
+        fq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": i["q"], "acceptedAnswer": {"@type": "Answer", "text": plain(i["a"])}} for i in faq]}
+        extra += f'\n<script type="application/ld+json">{_ld(fq)}</script>'
+    if preview:
+        extra += '\n<meta name="robots" content="noindex">'
+    mins = art.get("reading_min", 1)
+    cover_html = f'<figure class="a-cover">{img_tag(cover, cover.get("alt") or art["title"], sizes="(min-width:1240px) 1200px, 100vw", eager=True)}</figure>' if cover else ""
+    lead = f'<p class="a-lead">{t(art["lead"])}</p>' if art.get("lead") else ""
+    more_html = ""
+    if more:
+        cards = "".join(card(m, "m") for m in more[:2])
+        more_html = f'<section class="a-more"><h2>Ещё в&nbsp;блоге</h2><div class="a-more-list">{cards}</div></section>'
+    page_title = f"{title} — блог Актуалити"
+    body = f"""{head(page_title, desc, url, img_abs, "article", extra)}
+<body class="b-article">
+{HEADER}
+<main>
+<article class="a">
+  <header class="a-head">
+    <a class="a-back" href="/blog/">Блог</a>
+    <h1>{t(art["title"])}</h1>
+    {lead}
+    <p class="a-meta"><span>{e(art["author"]["name"])}</span><span><time datetime="{iso(pub)}">{ru_date(pub)}</time></span><span>{mins}&nbsp;{minutes_word(mins)} чтения</span></p>
+  </header>
+  {cover_html}
+  <div class="a-body">
+{render_blocks(art.get("blocks", []))}
+  </div>
+  <div id="read-end" data-slug="{e(slug)}"></div>
+</article>
+{CTA}
+{more_html}
+</main>
+{FOOTER}
+{"" if preview else READ_JS}
+</body>
+</html>"""
+    return body

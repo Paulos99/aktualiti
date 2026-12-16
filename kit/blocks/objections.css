@@ -1,0 +1,11 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+.obj{background:#ebe5e1;padding:130px 0}
+.obj .rows{margin-top:64px}
+.obj .row{display:grid;grid-template-columns:1fr 1fr;gap:60px;padding:44px 0;border-top:1.5px solid rgba(43,37,38,.22);align-items:start}
+.obj .row:last-child{border-bottom:1.5px solid rgba(43,37,38,.22)}
+.obj h3{font-family:Montserrat;font-weight:800;font-size:clamp(30px,3.6vw,54px);line-height:1.06;letter-spacing:-.03em}
+.obj p{font-size:clamp(18px,1.5vw,20px);line-height:1.55;color:#3d3637;max-width:580px}
+@media (max-width:1100px){.obj .row{gap:28px}}
+@media (max-width:860px){.obj,.faq{padding:84px 0}.obj .rows{margin-top:40px}.obj .row{grid-template-columns:1fr;gap:14px;padding:32px 0}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}

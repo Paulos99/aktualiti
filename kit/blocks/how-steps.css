@@ -1,0 +1,21 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+/* кабинет */
+.sec{padding:130px 0}
+/* как работаем */
+.how{background:var(--ink);color:#fff}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:32px;margin-top:44px}
+.steps li{border-top:2px solid rgba(255,255,255,.18);padding-top:26px}
+.steps .n{font-family:Montserrat;font-weight:800;font-size:72px;line-height:1;color:var(--peach);letter-spacing:-.04em}
+.steps b{display:block;margin-top:22px;font-family:Montserrat;font-weight:800;font-size:23px;letter-spacing:-.015em}
+.steps span{display:block;margin-top:8px;font-size:18px;color:rgba(255,255,255,.82)}
+@media (max-width:1100px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.sec,.band{padding:84px 0}.steps{grid-template-columns:1fr;gap:30px}.steps .n{font-size:54px}}
+.how .inc{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:56px;margin-top:56px}
+.how .inc li{padding:22px 0;border-top:1.5px solid rgba(255,255,255,.18)}
+.how .inc b{display:block;font-family:Montserrat;font-weight:800;font-size:22px;letter-spacing:-.015em}
+.how .inc span{display:block;margin-top:4px;font-size:17px;line-height:1.45;color:rgba(255,255,255,.78)}
+.how .h3{margin-top:110px;font-family:Montserrat;font-weight:800;font-size:clamp(30px,3.4vw,50px);line-height:1.05;letter-spacing:-.03em}
+.how .tm{margin-top:48px;font-size:18px;line-height:1.5;color:rgba(255,255,255,.82);max-width:640px}
+@media (max-width:860px){.how .inc{grid-template-columns:1fr;margin-top:40px}.how .h3{margin-top:72px}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}

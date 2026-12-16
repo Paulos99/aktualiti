@@ -1,0 +1,55 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+/* первый экран */
+.hero{position:relative;height:var(--hh);background:var(--ink);color:#fff;overflow:hidden}
+.copy{position:absolute;left:var(--pad);top:clamp(150px,21vh,200px);width:680px;z-index:4}
+h1{font-family:Montserrat;font-weight:800;font-size:clamp(36px,3.95vw,60px);line-height:1.04;letter-spacing:-.03em}
+h1 .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+h1 .ln>span{display:block;transform:translateY(105%);animation:up 1s var(--ease) forwards}
+h1 .ln:nth-child(2)>span{animation-delay:.1s}
+h1 .ln:nth-child(3)>span{animation-delay:.2s}
+h1 .ln:nth-child(4)>span{animation-delay:.3s}
+h1 .ln:nth-child(5)>span{animation-delay:.4s}
+h1 em{font-style:normal;color:var(--peach)}
+.hero .sub{margin-top:26px;font-size:19px;line-height:1.5;color:rgba(255,255,255,.78);max-width:520px;opacity:0;animation:fade 1s .5s var(--ease) forwards}
+.hero .cta{margin-top:34px;display:flex;align-items:center;gap:28px;opacity:0;animation:fade 1s .65s var(--ease) forwards}
+.ctl{position:absolute;left:var(--pad);bottom:44px;z-index:5;display:flex;align-items:center;gap:14px;opacity:0;animation:fade 1s .9s var(--ease) forwards}
+.ctl button{width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:22px;cursor:pointer;transition:background .25s;font-family:Onest}
+.ctl button:hover{background:rgba(255,255,255,.2)}
+.ctl .cnt{margin-left:10px;font-family:Montserrat;font-weight:700;font-size:15px;color:rgba(255,255,255,.6);letter-spacing:.02em}
+.ctl .cnt b{color:#fff}
+.stage{position:absolute;right:1.5vw;bottom:0;height:calc(var(--hh) - 104px);width:auto;aspect-ratio:257/224;container-type:inline-size;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage.drag{cursor:grabbing}
+.stage>.defs{position:absolute;width:0;height:0}
+.win{position:absolute;inset:0;clip-path:url(#clipOuter);z-index:1;background:#3a3133}
+.slide{position:absolute;inset:0;overflow:hidden}
+.slide img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);animation:kb 5.2s linear forwards;will-change:transform;backface-visibility:hidden}
+.slide.first img{animation-delay:2.49s}
+.slide.in{opacity:0;transition:opacity 1.1s var(--ease)}
+.slide.in.show{opacity:1}
+.plate{position:absolute;left:24.5%;top:78.1%;width:62.6%;height:21.9%;background:var(--coral);color:var(--ink);clip-path:polygon(15.5% 0,86.3% 0,100% 100%,0 100%);z-index:3;display:flex;align-items:center;justify-content:center;padding:0 11%;text-align:center;container-type:inline-size;transform-origin:50% 100%;opacity:0;transform:scaleX(.08) translateY(18%);animation:plate 1.05s .95s var(--ease) forwards}
+.plate .nm{display:block;font-family:Montserrat;font-size:calc(clamp(14px,6.6cqw,40px) + 1.5px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.2;color:#000}
+.plate .of{display:block;color:#fff;font-family:Montserrat;font-weight:800;font-size:clamp(14px,6.6cqw,40px);letter-spacing:-.02em;line-height:1.1;margin-top:.25em;text-wrap:balance}
+.plate .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 11%;will-change:transform}
+@media (max-width:860px){.hero{height:auto}.copy{position:relative;left:auto;top:auto;width:auto}h1{font-size:clamp(30px,8vw,40px)}.hero .sub{font-size:18px;margin-top:18px}.hero .cta{margin-top:22px;gap:20px}.hero{display:flex;flex-direction:column}.stage{order:2;position:relative;right:auto;bottom:auto;height:auto;width:min(calc(100vw + 30px),470px);margin:18px auto 0}.copy{display:contents}.copy h1{order:1;padding:26px var(--pad) 0}h1{font-size:clamp(28px,7.4vw,38px)}.stage{order:2}.copy .sub{order:3;margin:22px var(--pad) 0}.copy .cta{order:4;margin:20px var(--pad) 0;padding-bottom:40px}.plate{padding:0 12%}.ctl{position:relative;left:auto;bottom:auto;padding:22px var(--pad) 30px;justify-content:flex-start}.ctl button{width:48px;height:48px}}
+@media (prefers-reduced-motion:reduce){h1 .ln>span,.hero .sub,.hero .cta,.ctl,.plate{opacity:1;transform:none}.slide img{transform:none}}
+@media (prefers-reduced-motion:reduce){.slide img{transform:none}.slide.in{transition:opacity .25s ease}}
+@media (max-width:860px) and (max-height:820px){.stage{width:min(100vw,470px);margin-top:12px}.copy h1{padding-top:18px}.copy .sub{margin-top:16px}.copy .cta{margin-top:16px;padding-bottom:24px}}
+/* ---- заставка первого экрана ---- */
+.stage{overflow:hidden}
+.win{opacity:0;animation:winin 1.05s 2.49s cubic-bezier(.2,.8,.2,1) forwards}
+.plate{opacity:1;transform:none;clip-path:polygon(15.5% 0,86.3% 0,100% 100%,0 100%);animation:none}
+.plate .v{opacity:0;transform:translateY(55%);animation:txtin .75s 2.49s cubic-bezier(.2,.8,.2,1) forwards}
+@media (prefers-reduced-motion:reduce){.glass,.win,.plate .v{opacity:1;transform:none}.plate{transform:none}}
+.plate-clip{position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(0 100% 0 0);animation:platewipe .63s 1.32s cubic-bezier(.55,.05,.35,1) forwards}
+@media (prefers-reduced-motion:reduce){.plate-clip{clip-path:none;animation:none}}
+@media (min-width:861px){.copy{top:clamp(112px,15vh,150px)}h1{font-size:clamp(44px,4.6vw,72px);line-height:1}}
+h1,h2,h3,h4,p,li,summary,small,label,a.btn,.btn{overflow-wrap:break-word}
+@media (max-width:1100px){.hero{padding-top:72px}}
+@media (max-width:860px){.hero{padding-top:66px}}
+@keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes up{to{transform:none}}
+@keyframes fade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes plate{to{opacity:1;transform:none}}
+@keyframes winin{to{opacity:1}}
+@keyframes platewipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes txtin{to{opacity:1;transform:none}}

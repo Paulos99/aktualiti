@@ -1,0 +1,6 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+.logo{display:flex;align-items:center;gap:13px;font-family:Montserrat;font-weight:800;font-size:19px;letter-spacing:.01em}
+.logo svg{width:40px;height:35px;display:block}
+footer{background:var(--ink2);color:rgba(255,255,255,.75);padding:44px 0;font-size:15px}
+footer .logo{color:#fff}
+

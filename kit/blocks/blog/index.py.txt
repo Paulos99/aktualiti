@@ -1,0 +1,31 @@
+# Источник: server/admin-fn/render.py, def render_index
+def render_index(arts):
+    url = SITE + "/blog/"
+    desc = "Статьи Актуалити о сайтах для малого бизнеса: как держать цены, услуги и фото актуальными, собирать заявки и приводить клиентов из поиска."
+    if arts:
+        first, rest = arts[0], arts[1:]
+        feed = card(first, "f") + (f'<div class="b-grid">{"".join(card(a) for a in rest)}</div>' if rest else "")
+        main = f'<section class="b-feed">{feed}</section>'
+    else:
+        main = """<section class="b-empty">
+  <p class="b-empty-big">Первые статьи уже пишем</p>
+  <p>Расскажем, как сайт помогает продавать, когда цены, меню и&nbsp;услуги на&nbsp;нём всегда свежие. А&nbsp;пока можно посмотреть, как устроен наш кабинет.</p>
+  <a class="b-btn" href="/#cabinet">Посмотреть кабинет</a>
+</section>"""
+    ld = {"@context": "https://schema.org", "@type": "Blog", "name": "Блог Актуалити", "url": url,
+          "publisher": {"@type": "Organization", "name": "Актуалити", "url": SITE + "/"}}
+    extra = f'<script type="application/ld+json">{_ld(ld)}</script>'
+    return f"""{head("Блог Актуалити: сайты для малого бизнеса", desc, url, SITE + "/og-v3.png", "website", extra)}
+<body class="b-index">
+{HEADER}
+<main>
+<section class="b-hero">
+  <h1>Блог</h1>
+  <p>Пишем о&nbsp;сайтах, которые бизнес обновляет сам: цены, услуги, заявки и&nbsp;поиск.</p>
+</section>
+{main}
+{CTA if arts else ""}
+</main>
+{FOOTER}
+</body>
+</html>"""

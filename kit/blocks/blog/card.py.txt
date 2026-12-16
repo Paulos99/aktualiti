@@ -1,0 +1,9 @@
+# Источник: server/admin-fn/render.py, def card
+def card(a, kind="c"):
+    pub = a.get("published_at") or a.get("updated")
+    cover = a.get("cover")
+    sizes = "(min-width:1100px) 760px, 100vw" if kind == "f" else "(min-width:900px) 560px, 100vw"
+    pic = f'<div class="c-pic">{img_tag(cover, "", sizes=sizes, eager=(kind == "f"))}</div>' if cover else '<div class="c-pic c-pic-empty"></div>'
+    lead = f'<p>{t(a.get("lead"))}</p>' if a.get("lead") and kind != "m" else ""
+    mins = a.get("reading_min", 1)
+    return f"""<a class="card card-{kind}" href="/blog/{e(a['slug'])}/">{pic}<div class="c-txt"><h3>{t(shy(a['title']))}</h3>{lead}<span class="c-meta">{ru_date(pub)} · {mins}&nbsp;{minutes_word(mins)}</span></div></a>"""

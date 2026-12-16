@@ -1,0 +1,17 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+.faq{padding:130px 0}
+.faq .grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:80px;align-items:start}
+.faq details{border-top:1.5px solid rgba(43,37,38,.22)}
+.faq details:last-child{border-bottom:1.5px solid rgba(43,37,38,.22)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px 0;font-family:Montserrat;font-weight:700;font-size:clamp(19px,1.7vw,24px);line-height:1.25;letter-spacing:-.015em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:22px;height:22px;background:linear-gradient(var(--ink),var(--ink)) center/100% 2.5px no-repeat,linear-gradient(var(--ink),var(--ink)) center/2.5px 100% no-repeat;transition:transform .35s var(--ease)}
+.faq details[open]:not(.closing) summary::after{transform:rotate(45deg)}
+.faq summary:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.faq details p{padding:0 46px 28px 0;font-size:18px;line-height:1.55;color:#4a4244;max-width:640px}
+@media (max-width:1100px){.faq .grid{grid-template-columns:1fr;gap:40px}}
+@media (max-width:860px){.obj,.faq{padding:84px 0}.faq details p{padding-right:0;font-size:17px}.faq summary{font-size:19px;padding:22px 0}}
+@media (prefers-reduced-motion:reduce){.faq summary::after{transition:none}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}
+h1,h2,h3,h4,p,li,summary,small,label,a.btn,.btn{overflow-wrap:break-word}

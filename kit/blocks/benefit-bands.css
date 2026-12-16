@@ -1,0 +1,34 @@
+/* Источник: assets/style.css (снимок 16.12.2026). Подключать вместе с blocks/base.css. */
+/* польза */
+.band{padding:130px 0;position:relative;overflow:hidden}
+.band .grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.serp{background:#fff;border-radius:16px;padding:40px 44px;box-shadow:0 40px 90px rgba(120,50,30,.16)}
+.serp .u{font-size:15px;color:#3d7a3d}
+.serp .t{font-family:Onest;font-size:25px;font-weight:600;color:#1a0dab;margin-top:6px;line-height:1.25}
+.serp .d{font-size:16px;color:#4d5156;margin-top:10px;line-height:1.5}
+.serp .d mark{background:#ffe3da;color:var(--ink);padding:0 3px;border-radius:3px}
+.serp + .serp{margin-top:18px;opacity:.55}
+.pts{margin-top:44px;list-style:none}
+.pts li{padding:22px 0;border-top:1px solid rgba(255,255,255,.14)}
+.pts b{display:block;font-family:Montserrat;font-weight:800;font-size:24px;letter-spacing:-.015em}
+.pts span{display:block;margin-top:4px;font-size:18px;color:rgba(255,255,255,.82)}
+.phones{position:relative;height:640px}
+.phones .phone{bottom:auto;width:270px}
+.phones .p1{left:6%;top:0}
+.phones .p2{left:48%;top:80px}
+.eco .cmp{display:grid;grid-template-columns:1fr 1fr;margin-top:60px}
+.cmp>div{padding:56px 52px 60px}
+.cmp .was{background:#ebe5e1}
+.cmp .now{background:var(--coral);color:var(--ink)}
+.cmp h3{font-size:17px;font-weight:600;opacity:.85;margin-bottom:22px}
+.cmp ol{list-style:none}
+.cmp li{font-family:Montserrat;font-weight:800;font-size:clamp(24px,2.6vw,38px);letter-spacing:-.025em;line-height:1.2;padding:8px 0}
+.cmp .was li{color:#8a7f80}
+.cmp p{margin-top:26px;font-size:19px;max-width:440px}
+.order .grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:start}
+@media (max-width:1100px){.band .grid,.cab .head,.mods,.order .grid{grid-template-columns:1fr;gap:44px}}
+@media (max-width:860px){.sec,.band{padding:84px 0}.serp{padding:26px 24px}.serp .t{font-size:20px}.phones{height:470px}.phones .phone{width:190px;border-radius:28px;padding:6px}.phones .p1{left:0}.phones .p2{left:auto;right:0;top:60px}.eco .cmp{grid-template-columns:1fr}.cmp>div{padding:36px 24px 40px}}
+.faq .grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:80px;align-items:start}
+@media (max-width:1100px){.faq .grid{grid-template-columns:1fr;gap:40px}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}

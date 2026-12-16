@@ -1,0 +1,39 @@
+/* База Актуалити: шрифты, переменные, .wrap .h2 .lead .btn .lnk, появление .rv (снимок assets/style.css 16.12.2026). Цвета менять под бренд клиента. */
+@font-face{font-family:"Montserrat";src:url(fonts/Montserrat.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Onest";src:url(fonts/Onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#2b2526;--ink2:#221d1e;--peach:#f06151;--coral:#f06151;--paper:#f5f2ef;--mute:#6e6566;--ease:cubic-bezier(.16,1,.3,1);--pad:64px;--hh:clamp(600px,calc(100vh - 40px),900px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:Onest,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5;overflow-x:hidden;font-size:18px}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.h2{font-family:Montserrat;font-weight:800;font-size:clamp(34px,5.2vw,78px);line-height:1.03;letter-spacing:-.035em}
+.lead{font-size:clamp(18px,1.5vw,21px);line-height:1.5;color:#4a4244;max-width:620px}
+.wrap{padding:0 var(--pad)}
+.btn{display:inline-block;white-space:nowrap;background:var(--peach);color:var(--ink);font-family:Montserrat;font-weight:700;font-size:16px;padding:18px 30px;border-radius:6px;border:0;cursor:pointer;transition:background .25s,color .25s}
+.btn:hover{background:#ffd9d1}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.dark:hover{background:var(--ink2)}
+.lnk{font-weight:600;border-bottom:1.5px solid currentColor;padding-bottom:3px;opacity:.85;transition:opacity .2s}
+.lnk:hover{opacity:1}
+.nav a:not(.btn){opacity:.8;transition:opacity .2s}
+.nav a:not(.btn):hover{opacity:1}
+.nav .btn{padding:12px 20px;font-size:14px;border-radius:30px}
+.seo .lead{color:#2b2526}
+.cli .lead{color:rgba(255,255,255,.72)}
+.mods .lead{margin-top:20px}
+.order .lead{color:var(--ink);margin-top:24px}
+form .btn{width:100%;margin-top:28px;background:var(--ink);color:#fff;font-size:17px;padding:20px}
+form .btn:hover{background:var(--ink2)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.rv{opacity:0;transform:translateY(40px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.rv.on{opacity:1;transform:none}
+@media (max-width:1100px){.nav a:not(.btn){display:none}}
+@media (max-width:860px){body{font-size:17px}.btn{padding:16px 24px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
+@media (min-width:861px){.cab .h2{font-size:clamp(40px,4.4vw,64px);text-wrap:balance}}
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}
+h1,h2,h3,h4,p,li,summary,small,label,a.btn,.btn{overflow-wrap:break-word}
+main,section,.wrap{max-width:100%}
+img,video,svg{max-width:100%}
