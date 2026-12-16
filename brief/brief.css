@@ -160,3 +160,8 @@ textarea.inp{resize:none;min-height:92px;overflow:hidden}
   .send .btn{width:100%}
 }
 .grp .gn{resize:none;overflow:hidden;min-height:0}
+
+/* адаптивность: длинные слова и ссылки переносятся, блоки не шире экрана */
+h1,h2,h3,p,li,label,.fl,.grp,.chip{overflow-wrap:break-word}
+main,section,.wrap{max-width:100%}
+img{max-width:100%;height:auto}

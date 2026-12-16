@@ -298,7 +298,7 @@ STATIC_PAGE = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/brief/brief.css?v=2">
+<link rel="stylesheet" href="/brief/brief.css?v=3">
 </head>
 <body>
 <div id="app"><p class="boot">Загружаем бриф…</p></div>

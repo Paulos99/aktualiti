@@ -319,3 +319,40 @@ header.top .logo svg.adm-open{transform:scale(1.18)}
 .adm-ring circle{fill:none;stroke:#f06151;stroke-width:1.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
 .adm-reveal{position:fixed;inset:0;z-index:9999;background:#f5f2ef;transition:clip-path .5s cubic-bezier(.65,0,.35,1)}
 @media (prefers-reduced-motion:reduce){header.top .logo svg{transition:none}}
+
+/* адаптивность общих стилей: колонки grid/flex сжимаются, длинные слова переносятся */
+.band .grid>*,.cab .head>*,.eco .cmp>*,.ncards>*,.mods>*,.ml>*,.steps>*,.order .grid>*,.obj .row>*,.how .inc>*,.faq .grid>*,.cab .cabgrid>*,.list li>*,.nav>*,footer .wrap>*{min-width:0}
+h1,h2,h3,h4,p,li,summary,small,label,a.btn,.btn{overflow-wrap:break-word}
+main,section,.wrap{max-width:100%}
+img,video,svg{max-width:100%}
+
+/* закреплённая шапка */
+header.top{top:0}
+.top{position:fixed;left:0;right:0;top:0;padding:14px var(--pad);background:rgba(34,29,30,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:50}
+#cabinet,#benefits,#niches,#how,#faq,#order,#lead,#contacts{scroll-margin-top:96px}
+.nav a.nav-cta{display:inline-flex;align-items:center;padding:11px 20px;border-radius:30px;background:var(--coral,#f06151);color:#fff;opacity:1!important;white-space:nowrap}
+.nav a.nav-cta:hover{background:#e04f3f}
+@media (max-width:1100px){
+ .top{position:fixed;left:0;right:0;top:0;padding:12px var(--pad)}
+ .nav{display:flex!important;margin-left:auto;background:none;padding:0;gap:10px}
+ .nav a:not(.nav-cta):not([href="#contacts"]){display:none}
+ .nav a[href="#contacts"]{display:inline!important;color:#fff;font-size:14px;white-space:nowrap}
+ .nav a.nav-cta{font-size:14px;padding:10px 16px}
+ .blog-link{display:none}
+ .hero{padding-top:72px}
+}
+@media (max-width:860px){
+ .hero{padding-top:66px}
+ .top{padding:10px var(--pad)}
+ .nav a.nav-cta{padding:9px 14px;font-size:13.5px}
+}
+@media (max-width:420px){
+ .top .logo{font-size:16px;gap:9px}.top .logo svg{width:32px;height:28px}
+}
+@media (max-width:600px){
+ .top{gap:10px;flex-wrap:nowrap}
+ .top .logo{flex:none}
+ .nav{flex:none;gap:10px}
+ .blog-link{display:none}
+}
+@media (max-width:380px){.nav a[href="#contacts"]{display:none!important}}

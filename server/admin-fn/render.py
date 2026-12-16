@@ -7,7 +7,7 @@ from content import nbsp, plain
 
 SITE = "https://aktuality.ru"
 MSK = timezone(timedelta(hours=3))
-CSS_V = "2"
+CSS_V = "3"
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
           "сентября", "октября", "ноября", "декабря"]
 
@@ -29,7 +29,7 @@ LOGO = '<svg viewBox="0 0 257 224" aria-hidden="true"><g transform="translate(-1
 
 HEADER = f"""<header class="bh">
   <a class="bh-logo" href="/" aria-label="Актуалити, на главную">{LOGO}АКТУАЛИТИ</a>
-  <nav class="bh-nav" aria-label="Разделы"><a href="/blog/">Блог</a><a class="bh-btn" href="/#order">Обсудить сайт</a></nav>
+  <nav class="bh-nav" aria-label="Разделы"><a href="/blog/">Блог</a><a href="/#contacts">Контакты</a><a class="bh-btn" href="/#lead">Обсудить проект</a></nav>
 </header>"""
 
 FOOTER = f"""<footer class="bf">
@@ -53,6 +53,13 @@ def _ld(o):
 def e(s):
     return html.escape(s or "", quote=True)
 
+
+_SHY = {"многостраничный": "много\u00adстраничный", "Многостраничный": "Много\u00adстраничный"}
+
+def shy(s):
+    for k, v in _SHY.items():
+        s = s.replace(k, v)
+    return s
 
 def t(s):
     return html.escape(nbsp(s or ""), quote=False)
@@ -238,7 +245,7 @@ def card(a, kind="c"):
     pic = f'<div class="c-pic">{img_tag(cover, "", sizes=sizes, eager=(kind == "f"))}</div>' if cover else '<div class="c-pic c-pic-empty"></div>'
     lead = f'<p>{t(a.get("lead"))}</p>' if a.get("lead") and kind != "m" else ""
     mins = a.get("reading_min", 1)
-    return f"""<a class="card card-{kind}" href="/blog/{e(a['slug'])}/">{pic}<div class="c-txt"><h3>{t(a['title'])}</h3>{lead}<span class="c-meta">{ru_date(pub)} · {mins}&nbsp;{minutes_word(mins)}</span></div></a>"""
+    return f"""<a class="card card-{kind}" href="/blog/{e(a['slug'])}/">{pic}<div class="c-txt"><h3>{t(shy(a['title']))}</h3>{lead}<span class="c-meta">{ru_date(pub)} · {mins}&nbsp;{minutes_word(mins)}</span></div></a>"""
 
 
 def render_index(arts):
