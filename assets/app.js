@@ -179,3 +179,7 @@
 })();
 
 (function(){var h=document.querySelector('header.top');if(!h)return;function u(){h.classList.toggle('scrolled',scrollY>40)}addEventListener('scroll',u,{passive:true});u()})();
+(function(){var h=document.querySelector('header.top'),b=h&&h.querySelector('.burger');if(!b)return;function c(){h.classList.remove('open');b.setAttribute('aria-expanded','false')}
+b.addEventListener('click',function(e){e.stopPropagation();var o=h.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')});
+h.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',c)});document.addEventListener('click',function(e){if(!h.contains(e.target))c()});
+addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
