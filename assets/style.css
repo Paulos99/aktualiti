@@ -328,7 +328,8 @@ img,video,svg{max-width:100%}
 
 /* закреплённая шапка */
 header.top{top:0}
-.top{position:fixed;left:0;right:0;top:0;padding:14px var(--pad);background:rgba(34,29,30,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:50}
+.top{position:fixed;left:0;right:0;top:0;padding:14px var(--pad);background:transparent;z-index:50;transition:background-color .3s ease,backdrop-filter .3s ease}
+.top.scrolled{background:rgba(34,29,30,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #cabinet,#benefits,#niches,#how,#faq,#order,#lead,#contacts{scroll-margin-top:96px}
 .nav a.nav-cta{display:inline-flex;align-items:center;padding:11px 20px;border-radius:30px;background:var(--coral,#f06151);color:#fff;opacity:1!important;white-space:nowrap}
 .nav a.nav-cta:hover{background:#e04f3f}

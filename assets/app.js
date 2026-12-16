@@ -177,3 +177,5 @@
  logo.addEventListener('click',function(e){if(done){e.preventDefault();}});
  window.addEventListener('pageshow',function(e){if(e.persisted){done=false;mark.classList.remove('adm-open');var o=document.querySelector('.adm-reveal');if(o)o.remove();}});
 })();
+
+(function(){var h=document.querySelector('header.top');if(!h)return;function u(){h.classList.toggle('scrolled',scrollY>40)}addEventListener('scroll',u,{passive:true});u()})();
