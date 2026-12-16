@@ -7,7 +7,7 @@ from content import nbsp, plain
 
 SITE = "https://aktuality.ru"
 MSK = timezone(timedelta(hours=3))
-CSS_V = "3"
+CSS_V = "4"
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
           "сентября", "октября", "ноября", "декабря"]
 
@@ -30,7 +30,17 @@ LOGO = '<svg viewBox="0 0 257 224" aria-hidden="true"><g transform="translate(-1
 HEADER = f"""<header class="bh">
   <a class="bh-logo" href="/" aria-label="Актуалити, на главную">{LOGO}АКТУАЛИТИ</a>
   <nav class="bh-nav" aria-label="Разделы"><a href="/blog/">Блог</a><a href="/#contacts">Контакты</a><a class="bh-btn" href="/#lead">Обсудить проект</a></nav>
-</header>"""
+</header>
+<div class="bh-fly" aria-label="Меню">
+  <a class="bh-fly-logo" href="/" aria-label="Актуалити, на главную">{LOGO}</a>
+  <a class="bh-btn bh-fly-cta" href="/#lead">Обсудить проект</a>
+  <button type="button" class="bh-burger" aria-label="Меню" aria-expanded="false"><span></span><span></span></button>
+  <nav class="bh-menu" aria-label="Разделы"><a href="/#cabinet">Кабинет</a><a href="/#niches">Ниши и модули</a><a href="/#how">Как работаем</a><a href="/#faq">Вопросы</a><a href="/#contacts">Контакты</a><a href="/blog/">Блог</a><a class="bh-btn" href="/#lead">Обсудить проект</a></nav>
+</div>
+<script>(function(){{var f=document.querySelector('.bh-fly'),b=f&&f.querySelector('.bh-burger');if(!f)return;function c(){{f.classList.remove('open');b.setAttribute('aria-expanded','false')}}
+function u(){{var on=scrollY>140;f.classList.toggle('on',on);if(!on)c()}}addEventListener('scroll',u,{{passive:true}});u();
+b.addEventListener('click',function(e){{e.stopPropagation();var o=f.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')}});
+document.addEventListener('click',function(e){{if(!f.contains(e.target))c()}})}})();</script>"""
 
 FOOTER = f"""<footer class="bf">
   <a class="bh-logo" href="/">{LOGO}АКТУАЛИТИ</a>
