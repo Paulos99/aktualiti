@@ -58,7 +58,7 @@ img{max-width:100%;display:block}
 .a-meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:clamp(20px,2.6vw,30px) 0 0;font-size:15px;color:var(--mute)}
 .a-meta span:first-child{color:var(--ink);font-weight:600}
 .a-cover{max-width:1200px;margin:clamp(32px,5vw,64px) auto 0;text-align:center}
-.a-cover img{display:inline-block;width:auto;max-width:min(100%,860px);height:auto;border-radius:6px}
+.a-cover img{display:inline-block;width:auto;max-width:min(100%,720px);height:auto;border-radius:6px}
 .a-body{max-width:720px;margin:clamp(36px,5vw,64px) auto 0;font-size:clamp(18px,1.4vw,20px);line-height:1.68}
 .a-body>*{margin:0 0 1.1em}
 .a-body h2{margin:1.9em 0 .55em;font:800 clamp(26px,2.6vw,34px)/1.15 Montserrat,sans-serif;letter-spacing:-.02em}
@@ -73,9 +73,9 @@ img{max-width:100%;display:block}
 .a-body ul li::marker{color:var(--coral)}
 .a-body ol li::marker{color:var(--coral);font-weight:700}
 .a-body hr{border:0;height:4px;width:56px;background:var(--coral);margin:2.4em auto}
-.b-fig{margin:2em calc(-1 * min(120px, (100vw - 720px) / 2)) !important}
+.b-fig{margin:2em 0 !important}
 .b-fig{text-align:center}
-.b-fig img{display:inline-block;width:auto;max-width:min(100%,860px);height:auto;border-radius:6px}
+.b-fig img{display:inline-block;width:auto;max-width:min(100%,640px);height:auto;border-radius:6px}
 .b-fig figcaption{margin:12px auto 0;max-width:720px;font-size:15px;line-height:1.45;color:var(--mute)}
 @media (max-width:760px){.b-fig{margin:1.6em calc(-1 * var(--pad)) !important}.b-fig img{border-radius:0}.b-fig figcaption{padding:0 var(--pad)}.a-cover{margin-left:calc(-1 * var(--pad));margin-right:calc(-1 * var(--pad))}.a-cover img{border-radius:0}}
 
@@ -121,7 +121,7 @@ img{max-width:100%;display:block}
 .card,.c-txt,.b-grid>*,.a-more-list>*,.b-empty>*,.a-head,.a-body,.bh-nav,.bf nav{min-width:0}
 .card h3,.card p,.a h1,.a-lead,.a-body h2,.a-body h3,.a-body p,.a-body li,.a-body blockquote,.b-hero h1,.b-hero p,.b-cta h2,.b-cta p,.b-empty-big,.a-more h2,.a-faq-q h3,.a-cta-t{overflow-wrap:break-word}
 .b-feed,.b-empty,.a,.a-more,.b-cta,.b-hero,.bh,.bf{max-width:100%}
-.a-body img{display:block;width:auto;max-width:min(100%,860px);height:auto;margin-inline:auto}
+.a-body img{display:block;width:auto;max-width:min(100%,640px);height:auto;margin-inline:auto}
 
 /* закреплённая шапка блога и статей */
 .bh{position:sticky;top:0;z-index:50;padding-top:14px;padding-bottom:14px;background:rgba(43,37,38,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
