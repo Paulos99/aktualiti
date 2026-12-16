@@ -25,12 +25,35 @@ function getTok(){try{return localStorage.getItem("akt_s")||"";}catch(e){return 
 function setTok(t){try{if(t){localStorage.setItem("akt_s",t);localStorage.setItem("akt_own","1");}else localStorage.removeItem("akt_s");}catch(e){}}
 try{if(localStorage.getItem("akt_s"))localStorage.setItem("akt_own","1");}catch(e){}
 function hdrs(body){var h={"X-Akt":"1"};if(body!==undefined)h["Content-Type"]="application/json";var t=getTok();if(t&&location.hostname!=="localhost")h["Authorization"]="Bearer "+t;return h;}
-function api(method, path, body){
-  return fetch(API+path,{method:method,credentials:"include",headers:hdrs(body),body:body!==undefined?JSON.stringify(body):undefined})
-  .then(function(r){return r.json().catch(function(){return {};}).then(function(d){
+var NET_ERR="Нет связи с сервером. Проверьте интернет.";
+var RETRY_DELAYS=[1000,2000], REQ_TIMEOUT=15000;
+function wait(ms){return new Promise(function(res){setTimeout(res,ms);});}
+function NetErr(){var e=new Error(NET_ERR);e.net=true;return e;}
+// fetch с таймаутом на весь запрос (включая чтение тела); сетевой сбой или таймаут -> ошибка с net=true
+function fetchJson(url,opt){
+  var c=typeof AbortController!=="undefined"?new AbortController():null;
+  if(c)opt.signal=c.signal;
+  var timed=false,timer=setTimeout(function(){timed=true;if(c)c.abort();},REQ_TIMEOUT);
+  return fetch(url,opt).then(function(r){
+    return r.text().then(function(txt){clearTimeout(timer);var d={};try{d=JSON.parse(txt);}catch(e){}if(!d||typeof d!=="object")d={};return {r:r,d:d};},
+      function(){clearTimeout(timer);throw NetErr();});
+  },function(){clearTimeout(timer);throw NetErr();});
+}
+function api(method, path, body, attempt){
+  attempt=attempt||0;
+  var safe=method==="GET"||method==="HEAD";
+  function again(err){
+    if(safe&&attempt<RETRY_DELAYS.length)return wait(RETRY_DELAYS[attempt]).then(function(){return api(method,path,body,attempt+1);});
+    throw err;
+  }
+  var opt={method:method,credentials:"include",headers:hdrs(body),body:body!==undefined?JSON.stringify(body):undefined};
+  return fetchJson(API+path,opt).then(function(x){
+    var r=x.r,d=x.d;
     if(r.status===401&&path!=="/auth/login"){ME=null;setTok("");go("#/login");throw new Error("Нужно войти");}
+    if(r.status>=502&&r.status<=504&&safe){var g=new Error("Сервер не ответил, попробуйте ещё раз");g.status=r.status;return again(g);}
     if(!r.ok){var e=new Error(d.error||"Сервер не ответил, попробуйте ещё раз");e.code=d.code;e.status=r.status;e.errors=d.errors;throw e;}
-    return d;});},function(){throw new Error("Нет связи с сервером. Проверьте интернет.");});
+    return d;
+  },function(e){if(e&&e.net)return again(e);throw e;});
 }
 var toastT;
 function toast(msg,bad){var o=$(".toast");if(o)o.remove();var t=el('<div class="toast'+(bad?" bad":"")+'" role="status"></div>');t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(function(){t.remove();},bad?5000:2600);}
@@ -62,7 +85,8 @@ function route(){
   return viewList();
 }
 window.addEventListener("hashchange",route);
-function showFatal(e){app.innerHTML='<div class="page"><div class="empty"><p class="big">Кабинет не&nbsp;загрузился</p><p>'+h(e.message)+'</p><button class="btn dark" onclick="location.reload()">Обновить страницу</button></div></div>';}
+function showFatal(e){app.innerHTML='<div class="page"><div class="empty"><p class="big">Кабинет не&nbsp;загрузился</p><p>'+h(e.message)+'</p><button class="btn dark" id="retry" type="button">Повторить</button></div></div>';
+  $("#retry").onclick=function(){app.innerHTML='<p class="load" style="padding:40px;text-align:center">Загружаем…</p>';route();};}
 
 /* ---------- вход ---------- */
 function authShell(inner){
