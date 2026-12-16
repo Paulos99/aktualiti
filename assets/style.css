@@ -337,7 +337,7 @@ header.top{top:0}
  .top{position:fixed;left:0;right:0;top:0;padding:12px var(--pad)}
  .nav{display:flex!important;margin-left:auto;background:none;padding:0;gap:10px}
  .nav a:not(.nav-cta):not([href="#contacts"]){display:none}
- .nav a[href="#contacts"]{display:inline!important;color:#fff;font-size:14px;white-space:nowrap}
+ .nav a[href="#contacts"]{display:inline-block!important;color:#fff;font-size:14px;white-space:nowrap}
  .nav a.nav-cta{font-size:14px;padding:10px 16px}
  .blog-link{display:none}
  .hero{padding-top:72px}
@@ -365,7 +365,7 @@ header.top{top:0}
 .nav a.nav-blog{display:none}
 .top .blog-link{background:none!important;padding:13px 4px!important}
 .blog-link:hover{background:none;color:var(--coral)}
-.burger{display:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--ink);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-left:10px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.burger{display:inline-flex;width:0;height:48px;opacity:0;overflow:hidden;pointer-events:none;border:0;border-radius:50%;background:var(--ink);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-left:10px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .burger span{display:block;width:18px;height:2px;background:#fff;border-radius:2px;transition:transform .3s var(--ease,ease)}
 .top.open .burger span:first-child{transform:translateY(4px) rotate(45deg)}
 .top.open .burger span:last-child{transform:translateY(-4px) rotate(-45deg)}
@@ -373,12 +373,29 @@ header.top{top:0}
 .top.scrolled .logo{font-size:0;gap:0;width:48px;height:48px;justify-content:center;border-radius:50%;background:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .top.scrolled .logo svg{width:24px!important;height:21px!important}
 .top.scrolled .nav{margin-left:auto}
-.top.scrolled .nav a:not(.nav-cta){display:none!important}
 .top.scrolled .nav a.nav-cta{box-shadow:0 6px 20px rgba(0,0,0,.18)}
-.top.scrolled .blog-link{display:none!important}
-.top.scrolled .burger{display:inline-flex}
 .top.open .nav{position:fixed;top:76px;right:var(--pad);display:flex!important;flex-direction:column;align-items:stretch;gap:2px;min-width:240px;padding:12px!important;background:var(--ink)!important;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
 .top.scrolled.open .nav a,.top.open .nav a{display:block!important;padding:12px 16px;font-size:16px;color:#fff;opacity:1}
 .top.open .nav a:not(.nav-cta):hover{color:var(--coral)}
 .top.open .nav a.nav-cta{margin-top:8px;justify-content:center}
-@media (max-width:860px){.burger,.top.scrolled .logo{width:42px;height:42px}.top.open .nav{top:64px;left:var(--pad);right:var(--pad)}}
+@media (max-width:860px){.burger{height:42px}.top.scrolled .burger,.top.scrolled .logo{width:42px;height:42px}.top.open .nav{top:64px;left:var(--pad);right:var(--pad)}}
+
+/* плавный переход шапки */
+.top{--e:cubic-bezier(.22,1,.36,1)}
+.top .nav{gap:0!important}
+.top .nav a:not(.nav-cta){max-width:220px;margin-right:28px;white-space:nowrap;overflow:hidden;vertical-align:middle;transition:max-width .5s var(--e),margin .5s var(--e),opacity .3s ease}
+@media (max-width:1100px){.top .nav a:not(.nav-cta){margin-right:12px}}
+.top .blog-link{max-width:160px;overflow:hidden;white-space:nowrap;transition:max-width .5s var(--e),margin .5s var(--e),padding .5s var(--e),opacity .3s ease,color .2s}
+.top .logo{transition:font-size .45s var(--e),gap .45s var(--e),width .45s var(--e),height .45s var(--e),background-color .4s ease,box-shadow .4s ease,padding .45s var(--e);border-radius:50%;background-color:transparent}
+.top .logo svg{transition:width .45s var(--e),height .45s var(--e)}
+.top .nav a.nav-cta{transition:box-shadow .4s ease,background .2s,font-size .4s var(--e),padding .4s var(--e)}
+.burger{transition:width .45s var(--e),opacity .35s ease,margin .45s var(--e);margin-left:0;padding:0}
+.top.scrolled .nav a:not(.nav-cta){max-width:0;margin-right:0;opacity:0;pointer-events:none}
+.top.scrolled .blog-link{max-width:0;margin-left:0!important;padding-left:0!important;padding-right:0!important;opacity:0;pointer-events:none}
+.top.scrolled .burger{width:48px;opacity:1;margin-left:10px;pointer-events:auto}
+.top.open .nav{animation:menuIn .35s var(--e)}
+.top.open .nav a:not(.nav-cta){max-width:none;margin-right:0;opacity:1;pointer-events:auto}
+@keyframes menuIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+@media (max-width:860px){.top.scrolled .burger{width:42px}}
+@media (prefers-reduced-motion:reduce){.top *,.top{transition:none!important;animation:none!important}}
+@media (max-width:430px){.top .nav a[href="#contacts"]{display:none!important}}
