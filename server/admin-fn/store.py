@@ -1,4 +1,7 @@
-"""Хранилище: Yandex Object Storage по IAM-токену (в функции) или локальная папка (для тестов)."""
+"""Хранилище: Yandex Object Storage по IAM-токену (в функции), по статическим S3-ключам (в GitHub Actions) или локальная папка (для тестов)."""
+import datetime
+import hashlib
+import hmac
 import json
 import os
 import urllib.error
@@ -7,6 +10,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 S3 = "https://storage.yandexcloud.net"
+S3_HOST = "storage.yandexcloud.net"
 NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 
 
@@ -18,7 +22,7 @@ class S3Store:
     def __init__(self, token_fn):
         self.token_fn = token_fn
 
-    def _req(self, method, bucket, key="", query=None, data=None, headers=None):
+    def _req(self, method, bucket, key="", query=None, data=None, headers=None, timeout=20):
         url = f"{S3}/{bucket}/" + urllib.parse.quote(key, safe="/")
         if query:
             url += "?" + urllib.parse.urlencode(query)
@@ -27,7 +31,7 @@ class S3Store:
             h.update(headers)
         req = urllib.request.Request(url, data=data, method=method, headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -64,6 +68,83 @@ class S3Store:
             token = root.findtext(NS + "NextContinuationToken")
 
 
+def _sigv4_sign(key, msg):
+    return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+
+class S3KeyStore(S3Store):
+    """Yandex Object Storage по статическому ключу доступа (AWS SigV4, без сторонних библиотек)."""
+
+    def __init__(self, access_key, secret_key, region="ru-central1", endpoint=S3):
+        self.access_key = access_key.strip()
+        self.secret_key = secret_key.strip()
+        self.region = (region or "ru-central1").strip()
+        self.endpoint = endpoint.rstrip("/")
+        self.host = urllib.parse.urlparse(self.endpoint).netloc
+
+    def _req(self, method, bucket, key="", query=None, data=None, headers=None, timeout=60):
+        payload = data if isinstance(data, (bytes, bytearray)) else (data.encode("utf-8") if isinstance(data, str) else b"")
+        canonical_uri = f"/{urllib.parse.quote(bucket, safe='-_.~')}/" + urllib.parse.quote(key, safe="/-_.~")
+        q_items = sorted((str(k), str(v)) for k, v in (query or {}).items())
+        canonical_qs = "&".join(
+            f"{urllib.parse.quote(k, safe='-_.~')}={urllib.parse.quote(v, safe='-_.~')}"
+            for k, v in q_items
+        )
+        now = datetime.datetime.now(datetime.timezone.utc)
+        amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+        date_stamp = now.strftime("%Y%m%d")
+        payload_hash = hashlib.sha256(payload).hexdigest()
+
+        sign_headers = {
+            "host": self.host,
+            "x-amz-content-sha256": payload_hash,
+            "x-amz-date": amz_date,
+        }
+        req_headers = {
+            "Host": self.host,
+            "X-Amz-Content-Sha256": payload_hash,
+            "X-Amz-Date": amz_date,
+        }
+        for k, v in (headers or {}).items():
+            req_headers[k] = v
+            sign_headers[k.lower()] = str(v).strip()
+
+        sorted_h = sorted(sign_headers.items())
+        canonical_headers = "".join(f"{k}:{v}\n" for k, v in sorted_h)
+        signed_headers = ";".join(k for k, _ in sorted_h)
+        canonical_request = "\n".join([
+            method, canonical_uri, canonical_qs, canonical_headers, signed_headers, payload_hash
+        ])
+        scope = f"{date_stamp}/{self.region}/s3/aws4_request"
+        string_to_sign = "\n".join([
+            "AWS4-HMAC-SHA256",
+            amz_date,
+            scope,
+            hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
+        ])
+        k_date = _sigv4_sign(("AWS4" + self.secret_key).encode("utf-8"), date_stamp)
+        k_region = _sigv4_sign(k_date, self.region)
+        k_service = _sigv4_sign(k_region, "s3")
+        k_signing = _sigv4_sign(k_service, "aws4_request")
+        signature = hmac.new(k_signing, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+
+        req_headers["Authorization"] = (
+            f"AWS4-HMAC-SHA256 Credential={self.access_key}/{scope}, "
+            f"SignedHeaders={signed_headers}, Signature={signature}"
+        )
+        url = f"{self.endpoint}{canonical_uri}" + (f"?{canonical_qs}" if canonical_qs else "")
+        req = urllib.request.Request(url, data=payload if method in ("PUT", "POST") else None,
+                                     method=method, headers=req_headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise NotFound(key)
+            body = e.read()[:300].decode("utf-8", "replace")
+            raise RuntimeError(f"S3 {method} {bucket}/{key}: {e.code} {body}")
+
+
 class LocalStore:
     """Папка вместо бакетов: <root>/<bucket>/<key>."""
 
@@ -97,6 +178,8 @@ class LocalStore:
 
     def list(self, bucket, prefix):
         base = os.path.join(self.root, bucket)
+        if not os.path.exists(base):
+            return []
         out = []
         for r, _, names in os.walk(base):
             for n in names:
