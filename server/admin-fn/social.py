@@ -536,11 +536,25 @@ def _rec_is_sent(rec, dry):
     return bool(rec and not rec.get("queued") and rec.get("ok", True) is not False and not (rec.get("dry") and not dry))
 
 
-def _enqueue_article_tg(st, data, a, post):
+JOB_DONE_PREFIX = "social/tg-done/"
+
+
+def job_done_get(st, data, jid):
+    return get_json(st, data, f"{JOB_DONE_PREFIX}{jid}.json")
+
+
+def job_done_put(st, data, jid, rec):
+    put_json(st, data, f"{JOB_DONE_PREFIX}{jid}.json", {"job_id": jid, "at": int(time.time()), **rec})
+
+
+def _enqueue_article_tg(st, data, a, post, resend=False):
     now = int(time.time())
     aid = a.get("id")
     slug = a.get("slug")
     jid = f"article-{aid}" if aid else f"article-slug-{slug}"
+    if resend:
+        # у повторной отправки своё задание: обработчик отличает его от уже выполненного первого
+        jid = f"{jid}-r{now}-{secrets.token_hex(3)}"
     job = {
         "id": jid,
         "kind": "article",
@@ -553,17 +567,22 @@ def _enqueue_article_tg(st, data, a, post):
         "attempts": 0,
         "last_error": None,
     }
+    if resend:
+        job["resend"] = True
     queue_put(st, data, job)
     rec = {"slug": slug, "article_id": aid, "net": "tg", "queued": True, "ok": None,
+           "job_id": jid,
            "id": None, "url": None, "at": now, "dry": False}
     article_mark_sent(st, data, a, "tg", rec)
     trig = trigger_tg_workflow()
     return job, trig
 
 
-def send_draft(st, data, site_bucket, a, net):
+def send_draft(st, data, site_bucket, a, net, resend=False):
     """Кнопка «ВК» или «ТГ» у статьи: отправляет только в эту площадку, на сайт статью не выкладывает.
-    Повторное нажатие второй пост не создаёт. Возвращает {ok, message, ...}."""
+    Повторное нажатие без подтверждения второй пост не создаёт. resend=True — человек подтвердил
+    повторную отправку в Telegram (пост в канале удалён): статья снова встаёт в очередь новым заданием.
+    Возвращает {ok, message, ...}."""
     if net == "vk" and not vk_enabled():
         return {"ok": False, "disabled": True, "message": VK_DISABLED_MSG}
     name = NET_NAME[net]
@@ -572,10 +591,14 @@ def send_draft(st, data, site_bucket, a, net):
         return {"ok": False, "message": f"Добавьте заголовок, без него статью не отправить {where}"}
     done = article_sent(st, data, a, net)
     dry = dry_run()
-    if _rec_is_sent(done, dry):
+    resend = bool(resend) and net == "tg"
+    if _rec_is_sent(done, dry) and not resend:
         when = time.strftime("%d.%m.%Y", time.localtime(done["at"])) if done.get("at") else ""
         return {"ok": True, "skipped": True, "url": done.get("url"), "dry": bool(done.get("dry")),
                 "message": f"Эта статья уже была {where}" + (f" {when}" if when else "") + ", второй пост не создаём"}
+    if resend and done and done.get("queued") and not dry:
+        return {"ok": True, "queued": True, "skipped": True,
+                "message": "Повторная отправка уже в очереди — статья появится в канале в течение 1–2 минут"}
     if net == "tg" and done and done.get("queued") and not dry:
         trig = trigger_tg_workflow()
         return {"ok": True, "queued": True, "dispatched": trig["ok"],
@@ -598,10 +621,14 @@ def send_draft(st, data, site_bucket, a, net):
         if dry:
             r = {"id": None, "url": None}
         elif net == "tg" and tg_queue_enabled():
-            _, trig = _enqueue_article_tg(st, data, a, post)
+            _, trig = _enqueue_article_tg(st, data, a, post, resend=resend and _rec_is_sent(done, dry))
             msg = "Статья поставлена в очередь на отправку в Telegram — появится в канале в течение 1–2 минут"
+            if resend and _rec_is_sent(done, dry):
+                msg = "Повторная отправка поставлена в очередь — статья появится в канале новым постом в течение 1–2 минут"
             if not trig["ok"]:
-                msg = "Статья поставлена в очередь на отправку в Telegram (уйдёт по расписанию)"
+                msg += " (уйдёт по расписанию)" if resend else ""
+                if not resend:
+                    msg = "Статья поставлена в очередь на отправку в Telegram (уйдёт по расписанию)"
             return {"ok": True, "queued": True, "dispatched": trig["ok"], "message": msg}
         elif net == "tg":
             r = tg_send(post["tg"], photos)
@@ -616,6 +643,8 @@ def send_draft(st, data, site_bucket, a, net):
            "id": r.get("id"), "url": r.get("url"), "at": int(time.time()), "dry": dry}
     article_mark_sent(st, data, a, net, rec)
     msg = f"Статья отправлена {where}"
+    if resend and net == "tg":
+        msg = "Статья ещё раз отправлена в Telegram"
     if dry:
         msg += ". Это пробный режим: на площадку ничего не ушло"
     return {"ok": True, "dry": dry, "url": r.get("url"), "message": msg}
@@ -876,6 +905,7 @@ def post_update(st, data, p, d, me):
     if p["status"] == "approved":
         p["status"] = "draft"  # после правки нужно согласовать заново
         p.pop("approved_at", None)
+        p.pop("approved_via", None)
     p["updated"] = int(time.time())
     p["edited_by"] = me
     post_save(st, data, p)
@@ -913,7 +943,19 @@ def post_approve(st, data, p, me):
     p["status"] = "approved"
     p["approved_at"] = int(time.time())
     p["approved_by"] = me
+    p.pop("approved_via", None)  # согласование кнопкой в кабинете
     p["updated"] = p["approved_at"]
+    post_save(st, data, p)
+    return p
+
+
+def post_approve_chat(st, data, p, me):
+    """Согласование из чата: человек ответил агенту «да», и агент публикует материал через MCP.
+    me — владелец токена агента. В карточке видно, что согласовали в чате, и кто владелец токена."""
+    if p["status"] != "draft":
+        return p
+    p = post_approve(st, data, p, me)
+    p["approved_via"] = "chat"
     post_save(st, data, p)
     return p
 
@@ -923,6 +965,7 @@ def post_unapprove(st, data, p):
         raise BadRequest("Вернуть в черновики можно только согласованный материал")
     p["status"] = "draft"
     p.pop("approved_at", None)
+    p.pop("approved_via", None)
     p["updated"] = int(time.time())
     post_save(st, data, p)
     return p
@@ -1143,7 +1186,7 @@ def store_media_bytes(st, data, raw, name=""):
 
 
 def mcp_create_post(st, data, d, me):
-    """Материал от ИИ-агента: всегда черновик. Согласует его только человек в кабинете."""
+    """Материал от ИИ-агента: всегда черновик. Публикуется после согласия человека в чате или кнопкой в кабинете."""
     kind = d.get("kind") or "post"
     if kind not in KINDS:
         raise BadRequest("kind: post, carousel или video")
@@ -1206,7 +1249,13 @@ def process_tg_queue(st, data, site_bucket, dry=False, check_only=False):
                 if kind == "article":
                     stub = {"id": job.get("article_id"), "slug": job.get("slug")}
                     existing = article_sent(st, data, stub, "tg")
-                    if _rec_is_sent(existing, False):
+                    if job.get("resend"):
+                        # подтверждённая повторная отправка: пропускаем только если именно это задание уже выполнено
+                        already = bool(job_done_get(st, data, jid)) or bool(
+                            existing and existing.get("job_id") == jid and _rec_is_sent(existing, False))
+                    else:
+                        already = _rec_is_sent(existing, False)
+                    if already:
                         if not dry:
                             queue_delete(st, data, jid)
                         summary["skipped"].append({"id": jid, "reason": "already_sent"})
@@ -1225,7 +1274,9 @@ def process_tg_queue(st, data, site_bucket, dry=False, check_only=False):
                     rec = {"slug": job.get("slug"), "article_id": job.get("article_id"), "net": "tg",
                            "ok": True, "queued": False, "id": r["id"], "url": r.get("url"),
                            "at": int(time.time()), "dry": False}
+                    rec["job_id"] = jid
                     article_mark_sent(st, data, stub, "tg", rec)
+                    job_done_put(st, data, jid, {"kind": kind, "article_id": job.get("article_id"), "id": r.get("id")})
                     queue_delete(st, data, jid)
                     summary["sent"].append({"id": jid, "kind": kind, "url": r.get("url")})
 
