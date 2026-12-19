@@ -82,7 +82,7 @@
   var fe=document.createElement('p');fe.className='agree-err form-err';fe.id='form-err';fe.setAttribute('role','alert');fe.hidden=true;
   fe.style.marginLeft='0';
   fe.textContent='Заявка не отправилась. Попробуйте ещё раз через минуту или напишите нам на ';
-  var ml=document.createElement('a');ml.href='mailto:smmsfera2026@mail.ru';ml.textContent='smmsfera2026@mail.ru';ml.style.borderBottom='1px solid currentColor';
+  var ml=document.createElement('a');ml.href='mailto:info@aktuality.ru';ml.textContent='info@aktuality.ru';ml.style.borderBottom='1px solid currentColor';
   fe.appendChild(ml);fe.appendChild(document.createTextNode('.'));
   if(btn)btn.parentNode.insertBefore(fe,btn);
   function parseContact(raw){

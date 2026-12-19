@@ -400,7 +400,7 @@ async function tgApi(env, method, payload) {
 export async function showPresence(env, msg, t = PRESENCE) {
   const thread = msg.is_topic_message && msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {};
   const started = Date.now();
-  let held = false, typingOk = 0, typingFail = 0;
+  let held = String(msg.chat.id) === STARTUP_CHAT_ID, typingOk = 0, typingFail = 0;
   while (true) {
     const elapsed = Date.now() - started;
     if (!held && elapsed >= t.holdAfterMs) {
@@ -536,9 +536,9 @@ async function sendTelegramLead(env, text) {
 }
 
 // EMAIL HOOK: отправка заявки на почту через Yandex Cloud Postbox (SES v2, подпись AWS SigV4).
-// Ключи: секреты POSTBOX_KEY_ID и POSTBOX_SECRET. Получатели как в form-fn: smmsfera2026@mail.ru + копия Алине.
+// Ключи: секреты POSTBOX_KEY_ID и POSTBOX_SECRET. Получатели как в form-fn: info@aktuality.ru + копия Алине.
 const MAIL_FROM = "noreply@aktuality.ru";
-const MAIL_TO = ["smmsfera2026@mail.ru"];
+const MAIL_TO = ["info@aktuality.ru"];
 const MAIL_CC = ["alinamirgorodskaya1@gmail.com"];
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
