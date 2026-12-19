@@ -341,7 +341,6 @@ async function handleTg(request, env, ctx) {
   try { update = JSON.parse(raw); } catch { console.log(JSON.stringify({ event: "relay_dropped", reason: "bad_json" })); return ok("bad json"); }
   if (startupMessage(update)) {
     ctx.waitUntil(saveStartupMessage(env, update).catch((e) => console.log(JSON.stringify({ event: "startup_save_failed", error: String(e).slice(0, 160) }))));
-    return ok("startup_saved");
   }
   if (update && update.callback_query && TODO_CB.test(update.callback_query.data || "")) {
     ctx.waitUntil(handleTodoCallback(env, update.callback_query).catch((e) => console.log(JSON.stringify({ event: "todo_error", error: String(e).slice(0, 160) }))));
