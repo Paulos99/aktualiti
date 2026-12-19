@@ -71,9 +71,9 @@ class TestMetrikaAndRender(unittest.TestCase):
         }
         html_art = render.render_article(art)
         html_idx = render.render_index([art])
-        self.assertIn('/assets/legal.css?v=3', html_art)
+        self.assertIn('/assets/legal.css?v=4', html_art)
         self.assertIn('/assets/legal.js?v=3', html_art)
-        self.assertIn('/assets/legal.css?v=3', html_idx)
+        self.assertIn('/assets/legal.css?v=4', html_idx)
         self.assertIn('/assets/legal.js?v=3', html_idx)
         # Fallback timer must call reachGoal('blog_read') twice total (IO + setTimeout)
         self.assertEqual(html_art.count("reachGoal','blog_read'"), 2)

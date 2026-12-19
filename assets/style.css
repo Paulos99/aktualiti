@@ -406,3 +406,25 @@ form .opt{font-weight:400;opacity:.62;font-size:.9em}
  .top .logo .lt{margin-left:8px}
  .top .nav a.nav-cta{padding:8px 13px;font-size:13px;white-space:nowrap}
 }
+
+/* Кейс «Эславия» */
+.case{background:#fbfaf8}
+.case-head{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.case-tag{display:inline-block;margin-bottom:14px;font:700 13px/1 Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--coral)}
+.case-link{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;background:var(--ink);color:#fff;font:700 15px/1 Montserrat,sans-serif;text-decoration:none;transition:background .2s,transform .2s}
+.case-link:hover{background:var(--coral);transform:translateY(-1px)}
+.case-grid{margin-top:48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}
+.case-shot{display:block;border-radius:16px;overflow:hidden;background:#e9e4df;box-shadow:0 24px 60px rgba(43,37,38,.12)}
+.case-shot img{width:100%;height:auto;display:block;transition:transform .45s var(--ease)}
+.case-shot:hover img{transform:scale(1.015)}
+.case-body{display:flex;flex-direction:column;gap:28px;min-width:0}
+.case-blk h3{font:800 20px/1.2 Montserrat,sans-serif;letter-spacing:-.015em;margin:0 0 12px;color:var(--ink)}
+.case-blk p{margin:0;font-size:17px;line-height:1.55;color:#463e40}
+.case-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.case-list li{position:relative;padding-left:20px;font-size:17px;line-height:1.5;color:#3d3637}
+.case-list li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--coral)}
+.ct-addr{margin-top:8px;font-size:16px;color:rgba(43,37,38,.8)}
+footer .f-req{flex:1 0 100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.5;color:rgba(255,255,255,.55)}
+@media (max-width:900px){
+ .case-grid{grid-template-columns:1fr;gap:32px;margin-top:32px}
+}

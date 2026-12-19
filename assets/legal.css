@@ -6,7 +6,7 @@
 .ck p{margin:0}
 .ck a{color:#fff;border-bottom:1px solid rgba(255,255,255,.45);padding-bottom:1px}
 .ck a:hover{border-color:#fff}
-.ck-ok{flex:none;border:0;border-radius:8px;background:var(--peach);color:var(--ink);font:700 15px Montserrat,sans-serif;padding:12px 20px;cursor:pointer;transition:background .25s}
+.ck-ok{flex:none;border:0;border-radius:8px;background:var(--peach,#f06151);color:var(--ink,#2b2526);font:700 15px Montserrat,sans-serif;padding:12px 20px;cursor:pointer;transition:background .25s}
 .ck-ok:hover{background:#ffd9d1}
 .ck-ok:focus-visible{outline-color:#fff}
 @media (max-width:600px){

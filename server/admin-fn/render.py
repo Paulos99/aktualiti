@@ -7,7 +7,62 @@ from content import nbsp, plain
 
 SITE = "https://aktuality.ru"
 MSK = timezone(timedelta(hours=3))
-CSS_V = "4"
+CSS_V = "6"
+AUTHOR_NAME = "Студия Актуалити"
+BLOG_API = "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net"
+EYE_SVG = '<svg class="v-eye" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 10s3.1-5.5 8.2-5.5S18.2 10 18.2 10s-3.1 5.5-8.2 5.5S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.4"/></svg>'
+
+VIEWS_ARTICLE_JS = f"""<script>
+(function(){{
+  var el=document.querySelector('.a-views[data-views-slug]');
+  if(!el)return;
+  var slug=el.getAttribute('data-views-slug');
+  if(!slug)return;
+  var api=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'/api':'{BLOG_API}';
+  var own=false;try{{own=!!(localStorage.getItem('akt_s')||localStorage.getItem('akt_own'));}}catch(e){{}}
+  var key='akt_v_'+slug,seen=false;try{{seen=!!sessionStorage.getItem(key);}}catch(e){{}}
+  function show(n){{
+    if(typeof n!=='number'||!isFinite(n)||n<0)return;
+    var b=el.querySelector('.a-views-n');
+    if(b)b.textContent=Math.floor(n).toLocaleString('ru-RU');
+    el.hidden=false;
+  }}
+  var req=(!own&&!seen)
+    ?fetch(api+'/blog/view',{{method:'POST',headers:{{'Content-Type':'application/json','X-Akt':'1'}},body:JSON.stringify({{slug:slug}})}})
+      .then(function(r){{if(!r.ok)throw 0;return r.json();}})
+      .then(function(d){{try{{sessionStorage.setItem(key,'1');}}catch(e){{}}show(d&&d.views);}})
+    :fetch(api+'/blog/views?slug='+encodeURIComponent(slug))
+      .then(function(r){{if(!r.ok)throw 0;return r.json();}})
+      .then(function(d){{show(d&&d.views);}});
+  req.catch(function(){{}});
+}})();
+</script>"""
+
+VIEWS_INDEX_JS = f"""<script>
+(function(){{
+  var els=document.querySelectorAll('.c-views[data-views-slug]');
+  if(!els.length)return;
+  var slugs=[],map={{}};
+  for(var i=0;i<els.length;i++){{var s=els[i].getAttribute('data-views-slug');if(s&&!map[s]){{slugs.push(s);map[s]=[];}}if(s)map[s].push(els[i]);}}
+  if(!slugs.length)return;
+  var api=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'/api':'{BLOG_API}';
+  fetch(api+'/blog/views?slugs='+encodeURIComponent(slugs.join(',')))
+    .then(function(r){{if(!r.ok)throw 0;return r.json();}})
+    .then(function(d){{
+      var vs=(d&&d.views)||{{}};
+      for(var k in map){{
+        var n=vs[k];
+        if(typeof n==='number'&&n>0){{
+          for(var j=0;j<map[k].length;j++){{
+            var b=map[k][j].querySelector('.c-views-n');
+            if(b)b.textContent=Math.floor(n).toLocaleString('ru-RU');
+            map[k][j].hidden=false;
+          }}
+        }}
+      }}
+    }}).catch(function(){{}});
+}})();
+</script>"""
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
           "сентября", "октября", "ноября", "декабря"]
 
@@ -47,6 +102,7 @@ FOOTER = f"""<footer class="bf">
   <span>Создание сайтов с&nbsp;кабинетом администратора для малого бизнеса</span>
   <nav aria-label="Документы"><a href="/privacy/">Политика обработки персональных данных</a><a href="/consent/">Согласие на&nbsp;обработку персональных данных</a><a href="/cookies/">Политика cookie</a></nav>
   <span>© 2026 Актуалити</span>
+  <p class="bf-req">ИП&nbsp;Тонкова Алина Сергеевна · ИНН&nbsp;370228988944 · ОГРНИП&nbsp;326370000064096 · г.&nbsp;Иваново, Шереметевский просп., 1, офис&nbsp;2</p>
 </footer>"""
 
 CTA = """<section class="b-cta">
@@ -118,7 +174,7 @@ def head(title, desc, url, image=None, og_type="website", extra=""):
 <link rel="preload" href="/assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/blog.css?v={CSS_V}">
-<link rel="stylesheet" href="/assets/legal.css?v=3">
+<link rel="stylesheet" href="/assets/legal.css?v=4">
 {extra}
 {METRIKA}
 </head>"""
@@ -187,7 +243,7 @@ def render_article(art, more=(), preview=False):
         "description": desc,
         "datePublished": iso(pub),
         "dateModified": iso(art.get("updated") or pub),
-        "author": {"@type": "Person", "name": art["author"]["name"]},
+        "author": {"@type": "Organization", "name": AUTHOR_NAME, "url": SITE + "/"},
         "publisher": {"@type": "Organization", "name": "Актуалити", "url": SITE + "/",
                       "logo": {"@type": "ImageObject", "url": SITE + "/icon-512.png"}},
         "mainEntityOfPage": url,
@@ -203,7 +259,7 @@ def render_article(art, more=(), preview=False):
         {"@type": "ListItem", "position": 2, "name": "Блог", "item": SITE + "/blog/"},
         {"@type": "ListItem", "position": 3, "name": art["title"], "item": url}]}
     extra = (f'<meta property="article:published_time" content="{iso(pub)}">\n'
-             f'<meta property="article:author" content="{e(art["author"]["name"])}">\n'
+             f'<meta property="article:author" content="{e(AUTHOR_NAME)}">\n'
              f'<script type="application/ld+json">{_ld(ld)}</script>\n'
              f'<script type="application/ld+json">{_ld(crumbs)}</script>')
     for tag in art.get("tags") or []:
@@ -231,7 +287,7 @@ def render_article(art, more=(), preview=False):
     <a class="a-back" href="/blog/">Блог</a>
     <h1>{t(art["title"])}</h1>
     {lead}
-    <p class="a-meta"><span>{e(art["author"]["name"])}</span><span><time datetime="{iso(pub)}">{ru_date(pub)}</time></span><span>{mins}&nbsp;{minutes_word(mins)} чтения</span></p>
+    <p class="a-meta"><span>{e(AUTHOR_NAME)}</span><span><time datetime="{iso(pub)}">{ru_date(pub)}</time></span><span>{mins}&nbsp;{minutes_word(mins)} чтения</span><span class="a-views" data-views-slug="{e(slug)}" aria-label="Просмотры" hidden>{EYE_SVG}<b class="a-views-n"></b></span></p>
   </header>
   {cover_html}
   <div class="a-body">
@@ -244,6 +300,7 @@ def render_article(art, more=(), preview=False):
 </main>
 {FOOTER}
 {"" if preview else READ_JS}
+{"" if preview else VIEWS_ARTICLE_JS}
 <script src="/assets/legal.js?v=3" defer></script>
 </body>
 </html>"""
@@ -257,7 +314,7 @@ def card(a, kind="c"):
     pic = f'<div class="c-pic">{img_tag(cover, "", sizes=sizes, eager=(kind == "f"))}</div>' if cover else '<div class="c-pic c-pic-empty"></div>'
     lead = f'<p>{t(a.get("lead"))}</p>' if a.get("lead") and kind != "m" else ""
     mins = a.get("reading_min", 1)
-    return f"""<a class="card card-{kind}" href="/blog/{e(a['slug'])}/">{pic}<div class="c-txt"><h3>{t(shy(a['title']))}</h3>{lead}<span class="c-meta">{ru_date(pub)} · {mins}&nbsp;{minutes_word(mins)}</span></div></a>"""
+    return f"""<a class="card card-{kind}" href="/blog/{e(a['slug'])}/">{pic}<div class="c-txt"><h3>{t(shy(a['title']))}</h3>{lead}<span class="c-meta">{ru_date(pub)} · {mins}&nbsp;{minutes_word(mins)} <span class="c-views" data-views-slug="{e(a['slug'])}" aria-label="Просмотры" hidden>· {EYE_SVG}<b class="c-views-n"></b></span></span></div></a>"""
 
 
 def render_index(arts):
@@ -288,6 +345,7 @@ def render_index(arts):
 {CTA if arts else ""}
 </main>
 {FOOTER}
+{VIEWS_INDEX_JS if arts else ""}
 <script src="/assets/legal.js?v=3" defer></script>
 </body>
 </html>"""
