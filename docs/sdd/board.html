@@ -50,8 +50,8 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/aktualiti · обновлено 19 декабря в 06:26 (МСК)</p></div>
-<ul class="tally"><li class="hot"><b>1</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>0</b>в работе</li><li><b>5</b>готово</li></ul></div>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/aktualiti · обновлено 19 декабря в 08:53 (МСК)</p></div>
+<ul class="tally"><li class="hot"><b>1</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>0</b>в работе</li><li><b>6</b>готово</li></ul></div>
 <div class="grid"><article class="chg s-proposal">
   <header><span class="badge">Ждёт твоего «ок»</span><time>18 декабря в 14:11</time></header>
   <h2>Ссылка на смену пароля для другого пользователя</h2>
@@ -62,6 +62,17 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   
   <div class="mods"><h3>Graphify: затронуто 4 модуля</h3><ul><li><code>admin/admin.js</code></li><li><code>admin/admin.css</code></li><li><code>server/admin-fn/index.py</code></li><li><code>server/admin-fn/auth.py</code></li></ul></div>
   <details open><summary>План задач</summary><div class="grp"><h4>Ссылка из кабинета</h4><ul><li class="">Показать вошедшему пользователю других пользователей кабинета.</li><li class="">По нажатию на другого пользователя выдать одноразовую ссылку и показать её для копирования.</li><li class="">Не выдавать ссылку пользователю для самого себя.</li><li class="">Новая ссылка отменяет прежнюю неиспользованную ссылку этого человека.</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Локально проверить: ссылка выдаётся другому, по ней ставится новый пароль, повторно ссылка не работает, старая ссылка после новой не работает. На прод не выкладывать.</li></ul></div></details>
+</article>
+<article class="chg s-done">
+  <header><span class="badge">Готово</span><time>19 декабря в 08:53</time></header>
+  <h2>P1: интерактивное демо и события аналитики</h2>
+  <p class="id"><code>p1-demo-analytics</code></p>
+  
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:13"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>13<span> из 13 задач</span></b><em>100%</em></div>
+  
+  <div class="mods"><h3>Graphify: затронуто 8 модулей</h3><ul><li><code>index.html</code></li><li><code>assets/demo.js</code></li><li><code>assets/demo.css</code></li><li><code>assets/app.js</code></li><li><code>assets/legal.js</code></li><li><code>server/admin-fn/metrika.py</code></li><li><code>server/admin-fn/index.py</code></li><li><code>admin/admin.js</code></li></ul></div>
+  <details><summary>План задач</summary><div class="grp"><h4>Демо «Цены и услуги»</h4><ul><li class="ok">Быстрый вход: кнопка «Попробовать демо» и якорь <code>#demo-price</code> с сохранением UTM</li><li class="ok">Подсказка, пометка «учебные данные» и сценарий 1 800 → 1 950 ₽ с подсветкой и «Готово! Клиент уже видит новую цену»</li><li class="ok">Проверка цены: пусто, меньше нуля, вне 0–50 000, повторный ввод; ошибка не меняет витрину</li><li class="ok">Кнопки «Хочу такой сайт» (к <code>#order</code>) и «Сбросить»</li><li class="ok">Мобильная мини-карточка рядом с полем, reduced-motion, возврат фокуса</li></ul></div><div class="grp"><h4>События Метрики</h4><ul><li class="ok"><code>goal(name, params)</code> в <code>legal.js</code>, <code>demo_open</code> с модулем и местом открытия</li><li class="ok"><code>demo_change</code> только после успешной правки, признак <code>first</code> за визит, без значений полей</li></ul></div><div class="grp"><h4>Отчёт в /admin/</h4><ul><li class="ok"><code>metrika.py</code>: срез «источник / UTM / страница входа / устройство × визиты, отказы, демо, заявки», статусы 0 / нет данных / ошибка</li><li class="ok"><code>admin.js</code>: таблица «Источники и события», строка «без метки», прочерк при нулевом знаменателе</li><li class="ok">Тесты <code>test_metrika.py</code></li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Playwright 360/390/430/768/1366/1920: сценарий демо, ошибки, сброс, фокус, 5 модулей и <code>#cabinet</code> без регрессий</li><li class="ok">Тестовый визит с UTM: <code>demo_open</code> и <code>demo_change</code> различаются, ПДн в параметрах нет</li><li class="ok">Обновить общую HTML-спеку и доску SDD</li></ul></div></details>
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>19 декабря в 06:26</time></header>

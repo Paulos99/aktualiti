@@ -19,7 +19,11 @@
 // Яндекс Метрика: цели «клик по контакту» и «переход к КП»
 (function(){
  var METRIKA_ID=115071024;
- function goal(n){if(METRIKA_ID&&typeof window.ym==='function'){try{window.ym(METRIKA_ID,'reachGoal',n);}catch(e){}}}
+ // Только код события и служебные параметры, без значений полей и контактов
+ var SAFE=/^(module|from|first|channel)$/;
+ function goal(n,params){if(!METRIKA_ID||typeof window.ym!=='function')return;var p={};if(params){for(var k in params){if(SAFE.test(k)&&(typeof params[k]==='string'||typeof params[k]==='boolean'))p[k]=typeof params[k]==='string'?params[k].slice(0,32):params[k];}}
+  try{params?window.ym(METRIKA_ID,'reachGoal',n,p):window.ym(METRIKA_ID,'reachGoal',n);}catch(e){}}
+ window.aktGoal=goal;
  document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
   var h=a.getAttribute('href')||'';

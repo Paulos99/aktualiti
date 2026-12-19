@@ -77,7 +77,7 @@
    +'<label class="fld"><input type="number" inputmode="numeric" min="0" max="99999" value="'+(d.p===null?'':d.p)+'" data-in="dish-p" data-id="'+d.id+'" data-k="dishp:'+d.id+'" aria-label="Цена, '+esc(d.n)+'"><i>₽</i></label>'
    +sw('dish-off',d.id,d.off,'Стоп‑лист','dish:'+d.id)+eb('dish',d.id)+'</div>';});
   return s+'</div>';}
- function cabPrice(){var s='<div class="cl">';D.services.forEach(function(v){
+ function cabPrice(){var s=demoBox()+'<div class="cl">';D.services.forEach(function(v){
   if(isEd('svc',v.id)){s+='<div class="cr ed">'+ef('svc',v.id,fl('Название услуги',ti('n',v.n))+'<div class="two">'+fl('Цена, ₽',ni('p',v.p,99999))+fl('Время, мин',ni('t',v.t,600))+'</div>')+'</div>';return;}
    s+='<div class="cr"><div class="cn"><b>'+esc(v.n)+'</b></div>'
     +'<label class="fld"><input type="number" inputmode="numeric" min="0" max="99999" value="'+(v.p===null?'':v.p)+'" data-in="svc-p" data-id="'+v.id+'" data-k="svcp:'+v.id+'" aria-label="Цена, '+esc(v.n)+'"><i>₽</i></label>'
@@ -122,6 +122,17 @@
  function kTop(logo,nav,cta){var n='';nav.forEach(function(x,i){n+='<span'+(i===0?' class="on"':'')+'>'+x+'</span>';});
   return '<header class="k-top"><span class="k-logo">'+logo+'</span><nav class="k-nav" aria-hidden="true">'+n+'</nav><span class="k-cta">'+cta+'</span></header>';}
  function kHero(img,kick,h1){return '<section class="k-hero">'+img+'<div class="k-ht"><p class="k-kick">'+t(kick)+'</p><h1 class="k-h1">'+h1+'</h1></div></section>';}
+ var S1P=1800,PMAX=50000;
+ function demoBox(){var o=byId(D.services,'s1');
+  var s='<form class="dx" data-form="svcdemo" novalidate><p class="dx-h">Измените цену и'+NBS+'посмотрите, что увидит клиент</p><p class="dx-n">Данные учебные и'+NBS+'не'+NBS+'сохраняются.</p>'
+   +'<label class="dx-l" for="dx-p">'+esc(o.n)+', ₽</label><div class="dx-r"><input id="dx-p" name="p" type="text" inputmode="numeric" autocomplete="off" value="'+(o.p===null?'':o.p)+'" aria-describedby="dx-err" data-k="svcdemo"><button type="submit" class="dx-go">Изменить</button></div>'
+   +'<p class="err dx-err" id="dx-err" role="alert"></p>';
+  if(D.demoDone){s+='<div class="dx-res" role="status"><div class="dx-card"><span>'+esc(o.n)+'</span><b>'+money(o.p)+'</b></div><p class="dx-ok">Готово! Клиент уже видит новую цену</p><div class="dx-b"><button type="button" class="dx-want" data-act="demo-want">Хочу такой сайт</button><button type="button" class="dx-reset" data-act="demo-reset" data-k="svcdemo">Сбросить</button></div></div>';}
+  return s+'</form>';}
+ function demoCheck(v){v=String(v).replace(/\s+/g,'');if(v==='')return {e:'Укажите цену'};if(!/^-?\d+$/.test(v))return {e:'Укажите цену целым числом'};var n=parseInt(v,10);if(n<0)return {e:'Цена не может быть меньше нуля'};if(n>PMAX)return {e:'Укажите цену от'+NBS+'0 до'+NBS+'50'+NBS+'000'+NBS+'₽'};return {n:n};}
+ function goal(name,params){try{if(typeof window.aktGoal==='function')window.aktGoal(name,params);}catch(e){}}
+ function demoChanged(m){var first=false;try{var k='akt_dc_'+m;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');first=true;}}catch(e){}goal('demo_change',{module:m,first:first});}
+ window.aktDemoCheck=demoCheck;
  var TMIN_H='Готовим на'+NBS+'открытом огне';
  function siteMenu(){var s=kTop('Тмин',['Меню','Вино','Афиша','Контакты'],'Забронировать')
    +kHero(pic('dm-tmin-menu.webp','Утиная грудка с овощами на тёмной тарелке','30% 40%',840,560),'Ресторан авторской кухни · ужин с 18:00',TMIN_H)
@@ -132,7 +143,7 @@
  function siteSvc(){var s=kTop('ГАРАЖ <b>12</b>',['Цены','Шины','ТО','Отзывы'],'Записаться')
    +'<section class="k-hero">'+pic('dm-garage.webp','Пустой бокс мастерской с подъёмником под лампой','50% 40%',900,506)+'<div class="k-ht"><p class="k-kick">Пн–сб 8:00–20:00 · 4'+NBS+'подъёмника</p><h1 class="k-h1">Небольшая<br>мастерская<br><span>с'+NBS+'большим<br>опытом</span></h1></div></section>'
    +'<div class="k-body"><h2 class="k-h2">Услуги и цены</h2><ul class="k-pl">';
-  D.services.forEach(function(v){s+='<li data-k="svc:'+v.id+'"><span class="k-n">'+t(v.n)+'</span><span class="k-t">'+(v.t===null?'—':v.t+NBS+'мин')+'</span><b class="k-p">'+money(v.p)+'</b></li>';});
+  D.services.forEach(function(v){s+='<li data-k="svc:'+v.id+'"'+(D.demoDone&&v.id==='s1'?' class="k-new"':'')+'><span class="k-n">'+t(v.n)+'</span><span class="k-t">'+(v.t===null?'—':v.t+NBS+'мин')+'</span><b class="k-p">'+money(v.p)+'</b></li>';});
   return s+'</ul><p class="k-note">Мастер сам смотрит машину и'+NBS+'объясняет, что'+NBS+'с'+NBS+'ней не'+NBS+'так. Лишних работ не'+NBS+'навязываем.</p><span class="k-btn">Записаться на время</span></div>';}
  function sitePromo(){var on=D.promos.filter(function(p){return p.on;}),s=kTop('Тмин',['Меню','Вино','Афиша','Контакты'],'Забронировать')
    +kHero(pic('dm-tmin-lunch.webp','Суп, салат и горячее на деревянном столе','50% 50%',840,437),'Ресторан авторской кухни · ужин с 18:00',TMIN_H)
@@ -167,7 +178,7 @@
   box=root.querySelector('.dm-box');cab=root.querySelector('.dm-in');site=root.querySelector('.dm-st');tabs=root.querySelector('.dm-tabs');toastEl=root.querySelector('.dm-toast');updEl=root.querySelector('.upd');
   segCab=root.querySelector('.dm-seg [data-pane=cab]');segSite=root.querySelector('.dm-seg [data-pane=site]');
   M.forEach(function(m){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.id=m.id;b.textContent=nb(m.name);tabs.appendChild(b);});
-  tabs.addEventListener('click',function(e){var b=e.target.closest('[role=tab]');if(b)setMod(b.dataset.id,true);});
+  tabs.addEventListener('click',function(e){var b=e.target.closest('[role=tab]');if(b&&b.dataset.id!==cur){setMod(b.dataset.id,true);goal('demo_open',{module:b.dataset.id,from:'tab'});}});
   tabs.addEventListener('keydown',function(e){var i=0;M.forEach(function(m,n){if(m.id===cur)i=n;});if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();i=(i+(e.key==='ArrowRight'?1:M.length-1))%M.length;setMod(M[i].id,true);}});
   root.querySelector('.dm-x').addEventListener('click',close);
   root.addEventListener('mousedown',function(e){if(e.target===root&&!mq.matches)close();});
@@ -183,11 +194,13 @@
  function reveal(e){var sc=site.parentNode;if(!sc.getClientRects().length)return;var a=e.getBoundingClientRect(),b=sc.getBoundingClientRect();if(a.top<b.top+70)sc.scrollTop-=b.top+70-a.top;else if(a.bottom>b.bottom-24)sc.scrollTop+=a.bottom-b.bottom+24;}
  function renderSite(fk){site.parentNode.setAttribute('data-skin',SK[cur]);site.parentNode.setAttribute('data-cursor',SK[cur]==='olha'?'light':'dark');site.innerHTML=SITE[cur]();updEl.hidden=!touched[cur];if(fk){var e=site.querySelector('[data-k="'+fk+'"]');if(e){reveal(e);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}}}
  function rerenderCab(fk){var sc=cab.parentNode.scrollTop;root.querySelector('.dm-cc').innerHTML=CAB[cur]();cab.parentNode.scrollTop=sc;if(fk){var e=cab.querySelector('[data-k="'+fk+'"]');if(e&&!e.disabled)e.focus({preventScroll:true});}}
- function changed(fk,site_k){touched[cur]=true;renderSite(site_k||fk);toast();if(mq.matches&&box.dataset.pane==='cab'){segSite.classList.add('new');segSite.textContent='Сайт: обновлено';}}
+ function changed(fk,site_k){touched[cur]=true;demoChanged(cur);renderSite(site_k||fk);toast();if(mq.matches&&box.dataset.pane==='cab'){segSite.classList.add('new');segSite.textContent='Сайт: обновлено';}}
  var tt2;function toast(){clearTimeout(tt);toastEl.textContent='Готово, на сайте уже новое';toastEl.classList.add('on');tt=setTimeout(function(){toastEl.classList.remove('on');},mq.matches?2000:2800);}
  function num(v,max){if(v==='')return null;var n=parseInt(v,10);if(isNaN(n)||n<0)return null;return Math.min(n,max);}
  function onClick(e){var b=e.target.closest('[data-act]');if(!b||b.disabled)return;var a=b.dataset.act,id=b.dataset.id,k=b.dataset.k,o;
   if(a==='edit'){editing={kind:b.dataset.kind,id:id};rerenderCab();var f0=cab.querySelector('.ef input');if(f0)f0.focus({preventScroll:true});}
+  else if(a==='demo-reset'){byId(D.services,'s1').p=S1P;D.demoDone=false;rerenderCab('svcdemo');renderSite();}
+  else if(a==='demo-want'){last=null;close();var od=document.getElementById('order');if(od){od.scrollIntoView({block:'start'});var fi=od.querySelector('input,select,textarea');if(fi)fi.focus({preventScroll:true});}}
   else if(a==='edit-cancel'){editing=null;rerenderCab(k);}
   else if(a==='dish-off'){o=byId(D.dishes,id);o.off=!o.off;rerenderCab(k);changed(k);}
   else if(a==='promo-on'){o=byId(D.promos,id);o.on=!o.on;rerenderCab(k);changed(k);}
@@ -202,12 +215,16 @@
   else if(w==='svc-t'){o=byId(D.services,t.dataset.id);o.t=num(t.value,600);}
   else return;
   var fk=(w==='dish-p'?'dish:':'svc:')+t.dataset.id;touched[cur]=true;renderSite(fk);clearTimeout(ttx);ttx=setTimeout(function(){toast();if(mq.matches&&box.dataset.pane==='cab'){segSite.classList.add('new');segSite.textContent='Сайт: обновлено';}},600);}
- function onSubmit(e){e.preventDefault();var f=e.target;if(f.dataset.edit){saveEdit(f);return;}var err=f.querySelector('.err');err.textContent='';var v=function(n){var el=f.elements[n];return el.hasAttribute('data-date')?ru2iso(el.value):el.value.trim();};
+ function onSubmit(e){e.preventDefault();var f=e.target;if(f.dataset.form==='svcdemo'){demoSubmit(f);return;}if(f.dataset.edit){saveEdit(f);return;}var err=f.querySelector('.err');err.textContent='';var v=function(n){var el=f.elements[n];return el.hasAttribute('data-date')?ru2iso(el.value):el.value.trim();};
   var badDate=function(n){var el=f.elements[n];if(!el.hasAttribute('data-date'))return false;return !ru2iso(el.value);};
   if(f.dataset.form==='promo'){if(!v('t')){err.textContent='Напишите название акции.';f.elements.t.focus();return;}if(badDate('a')){err.textContent='Напишите дату начала в виде дд.мм.гггг.';f.elements.a.focus();return;}if(badDate('b')){err.textContent='Напишите дату окончания в виде дд.мм.гггг.';f.elements.b.focus();return;}if(v('b')<v('a')){err.textContent='Дата окончания не может быть раньше начала.';f.elements.b.focus();return;}
    var id='p'+(seq++);D.promos.unshift({id:id,t:v('t'),a:v('a'),b:v('b'),on:true});rerenderCab('promo-t');cab.querySelector('[name=t]').value='';changed('promo:'+id);}
   else{if(!v('n')){err.textContent='Напишите название события.';f.elements.n.focus();return;}if(badDate('d')){err.textContent='Напишите дату в виде дд.мм.гггг.';f.elements.d.focus();return;}if(!v('tm')){err.textContent='Укажите время.';return;}
    var id2='e'+(seq++);D.events.push({id:id2,n:v('n'),d:v('d'),tm:v('tm'),x:false});rerenderCab('ev-n');changed('ev:'+id2);}}
+ function demoSubmit(f){var err=f.querySelector('.dx-err'),inp=f.elements.p,r=demoCheck(inp.value);err.textContent='';inp.removeAttribute('aria-invalid');
+  if(r.e){err.textContent=r.e;inp.setAttribute('aria-invalid','true');inp.focus();return;}
+  byId(D.services,'s1').p=r.n;D.demoDone=true;touched[cur]=true;rerenderCab('svcdemo');renderSite('svc:s1');
+  if(mq.matches&&box.dataset.pane==='cab'){segSite.classList.add('new');segSite.textContent='Сайт: обновлено';}demoChanged('price');}
  function saveEdit(f){var err=f.querySelector('.err'),kind=f.dataset.edit,id=f.dataset.id;err.textContent='';
   var v=function(n){var el=f.elements[n];return el.hasAttribute('data-date')?ru2iso(el.value):el.value.trim();};
   var bad=function(n){return f.elements[n].hasAttribute('data-date')&&!ru2iso(f.elements[n].value);};
@@ -223,8 +240,11 @@
  function onKey(e){if(e.key==='Escape'){e.preventDefault();close();return;}
   if(e.key==='Tab'){var f=focusables();if(!f.length)return;var a=document.activeElement,i=f.indexOf(a);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&(i===f.length-1||i<0)){e.preventDefault();f[0].focus();}}}
  function others(on){[].forEach.call(document.body.children,function(el){if(el===root)return;if(on){el.setAttribute('inert','');}else el.removeAttribute('inert');});}
- function open(id,trigger){build();last=trigger;setPane('cab');setMod(id,false);root.classList.add('open');document.documentElement.classList.add('dm-lock');others(true);
-  var t=tabs.querySelector('[aria-selected=true]');if(t)t.focus({preventScroll:true});}
- function close(){if(!root||!root.classList.contains('open'))return;root.classList.remove('open');document.documentElement.classList.remove('dm-lock');others(false);toastEl.classList.remove('on');if(last&&last.focus)last.focus();}
+ function open(id,trigger,from){build();last=trigger;var was=root.classList.contains('open');setPane('cab');setMod(id,false);root.classList.add('open');document.documentElement.classList.add('dm-lock');others(true);
+  var t=tabs.querySelector('[aria-selected=true]');if(t)t.focus({preventScroll:true});
+  if(!was)goal('demo_open',{module:id,from:from||(trigger&&trigger.dataset.from)||'cabinet'});
+  if(id==='price'&&from==='hash'){var di=cab.querySelector('#dx-p');if(di)di.focus({preventScroll:true});}}
+ function close(){if(!root||!root.classList.contains('open'))return;root.classList.remove('open');document.documentElement.classList.remove('dm-lock');others(false);toastEl.classList.remove('on');if(last&&last.focus)last.focus();if(location.hash==='#demo-price'&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);}
+ window.aktDemo={open:open};
  document.addEventListener('click',function(e){var b=e.target.closest('[data-demo]');if(b){e.preventDefault();open(b.dataset.demo,b);}});
 })();

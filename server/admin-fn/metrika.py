@@ -9,6 +9,16 @@ from datetime import datetime, timedelta, timezone
 
 COUNTER = os.environ.get("METRIKA_COUNTER", "115071024")
 GOALS = [("733482734", "Заявки с формы"), ("733482806", "Клики по контактам"), ("733482869", "Переходы в КП")]
+# Цели для отчёта «Источники и события». ID появятся после создания JS-целей в Метрике:
+# подставь их сюда или в переменные функции. Пустой ID = цель не создана → «нет данных», а не 0.
+LEAD_GOAL = os.environ.get("METRIKA_GOAL_FORM_SUBMIT", "733482734")
+GOAL_DEMO_OPEN = os.environ.get("METRIKA_GOAL_DEMO_OPEN", "")
+GOAL_DEMO_CHANGE = os.environ.get("METRIKA_GOAL_DEMO_CHANGE", "")
+GOAL_BLOG_READ = os.environ.get("METRIKA_GOAL_BLOG_READ", "")
+EVENT_GOALS = [("demo_open", GOAL_DEMO_OPEN), ("demo_change", GOAL_DEMO_CHANGE), ("leads", LEAD_GOAL)]
+SLICES = [("source", "Источник", "ym:s:lastTrafficSource"), ("utm", "UTM-кампания", "ym:s:UTMCampaign"),
+          ("entry", "Страница входа", "ym:s:startURLPath"), ("device", "Устройство", "ym:s:deviceCategory")]
+NO_LABEL = "без метки"
 MSK = timezone(timedelta(hours=3))
 # Дата старта статистики (Москва): всё, что было раньше, считаем тестовым и не показываем.
 START = os.environ.get("ANALYTICS_START", "2026-12-15")
@@ -109,6 +119,7 @@ def site_summary(days):
         "sources": _dim("ym:s:lastTrafficSource", c1, c2),
         "devices": _dim("ym:s:deviceCategory", c1, c2),
         "pages": _dim("ym:pv:URLPath", c1, c2, metric="ym:pv:pageviews", limit=8),
+        "breakdown": sources_events(days),
     }
 
 
@@ -197,3 +208,44 @@ def articles(days):
             o["read_rate"] = None
 
     return {"period": dict({"from": c1, "to": c2, "days": days}, **info), "articles": out}
+
+
+def _slice(dim, d1, d2, goals):
+    """Одна таблица среза. Значение None = нет данных (цель не создана)."""
+    live = [(k, g) for k, g in goals if g]
+    metrics = ["ym:s:visits", "ym:s:bounceRate"] + [f"ym:s:goal{g}visits" for _, g in live]
+    r = _get("data", {"dimensions": dim, "metrics": ",".join(metrics), "date1": d1, "date2": d2,
+                      "limit": 20, "sort": "-ym:s:visits"})
+    rows = []
+    for row in r.get("data", []):
+        name = (row["dimensions"][0] or {}).get("name")
+        m = row["metrics"]
+        vals = {k: None for k, _ in goals}
+        for i, (k, _) in enumerate(live):
+            vals[k] = int(m[2 + i] or 0)
+        visits = int(m[0] or 0)
+        leads = vals.get("leads")
+        rows.append(dict({"name": name if name not in (None, "") else NO_LABEL, "empty": name in (None, ""),
+                          "visits": visits, "bounce": round(m[1] or 0, 1),
+                          "conversion": (round(leads * 100.0 / visits, 1) if visits and leads is not None else None)}, **vals))
+    return rows
+
+
+def sources_events(days, goals=None):
+    """Отчёт «Источники и события»: срезы × визиты, отказы, демо, заявки, конверсия.
+    status: ok | empty (визитов нет, честный 0) | error (ошибка интеграции)."""
+    goals = goals if goals is not None else EVENT_GOALS
+    (c1, c2), _, info = _periods(days)
+    out = {"period": {"from": c1, "to": c2, **info},
+           "goals": [{"key": k, "ready": bool(g)} for k, g in goals], "slices": []}
+    for key, title, dim in SLICES:
+        item = {"key": key, "title": title}
+        try:
+            rows = _slice(dim, c1, c2, goals)
+            item.update(status="ok" if rows else "empty", rows=rows)
+        except NoToken:
+            raise
+        except Exception as e:  # ошибка API не должна выглядеть как нули
+            item.update(status="error", rows=[], error=str(e)[:200])
+        out["slices"].append(item)
+    return out

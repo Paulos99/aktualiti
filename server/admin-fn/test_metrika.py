@@ -79,5 +79,54 @@ class TestMetrikaAndRender(unittest.TestCase):
         self.assertEqual(html_art.count("reachGoal','blog_read'"), 2)
 
 
+class TestSourcesEvents(unittest.TestCase):
+    G = [("demo_open", "111"), ("demo_change", ""), ("leads", "733482734")]
+
+    def test_rows_no_label_no_data_and_conversion(self):
+        def fake(path, params):
+            self.assertNotIn("goalvisits", params["metrics"])  # пустой ID не уходит в запрос
+            return {"data": [
+                {"dimensions": [{"name": "spring"}], "metrics": [10, 50.0, 4, 1]},
+                {"dimensions": [{"name": None}], "metrics": [5, 80.0, 0, 0]},
+            ]}
+        with patch.object(metrika, "_get", side_effect=fake):
+            d = metrika.sources_events(7, self.G)
+        s = d["slices"][0]
+        self.assertEqual(s["status"], "ok")
+        r0, r1 = s["rows"]
+        self.assertEqual(r0["demo_open"], 4)
+        self.assertIsNone(r0["demo_change"])  # цель не создана → нет данных
+        self.assertEqual(r0["leads"], 1)
+        self.assertEqual(r0["conversion"], 10.0)
+        self.assertEqual(r1["name"], "без метки")
+        self.assertTrue(r1["empty"])
+        self.assertEqual(r1["leads"], 0)  # честный 0
+        self.assertEqual(r1["conversion"], 0.0)
+        self.assertEqual([g["ready"] for g in d["goals"]], [True, False, True])
+
+    def test_zero_visits_gives_dash(self):
+        with patch.object(metrika, "_get", return_value={"data": [{"dimensions": [{"name": "x"}], "metrics": [0, 0, 0, 0]}]}):
+            d = metrika.sources_events(7, self.G)
+        self.assertIsNone(d["slices"][0]["rows"][0]["conversion"])
+
+    def test_empty_and_error(self):
+        calls = {"n": 0}
+        def fake(path, params):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise RuntimeError("Метрика ответила 500")
+            return {"data": []}
+        with patch.object(metrika, "_get", side_effect=fake):
+            d = metrika.sources_events(7, self.G)
+        st = [s["status"] for s in d["slices"]]
+        self.assertEqual(st, ["empty", "error", "empty", "empty"])
+        self.assertIn("500", d["slices"][1]["error"])
+
+    def test_no_token_propagates(self):
+        with patch.object(metrika, "_get", side_effect=metrika.NoToken()):
+            with self.assertRaises(metrika.NoToken):
+                metrika.sources_events(7, self.G)
+
+
 if __name__ == "__main__":
     unittest.main()

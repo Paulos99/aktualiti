@@ -289,3 +289,25 @@ html.dm-lock,html.dm-lock body{overflow:hidden}
  .dm-tabs button{font-size:13.5px;min-height:38px;padding:0 10px}
  .dm-x{font-size:14px;min-height:38px;padding:0 12px}
 }
+
+/* P1: сценарий правки цены */
+.dx{margin:0 0 22px;padding:18px 18px 16px;border-radius:12px;background:rgba(240,97,81,.14);color:#fff}
+.dx-h{margin:0 0 4px;font:700 18px/1.3 Onest}
+.dx-n{margin:0 0 14px;font:400 14px/1.4 Onest;opacity:.75}
+.dx-l{display:block;margin:0 0 6px;font:600 15px Onest}
+.dx-r{display:flex;gap:10px}
+.dx-r input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid rgba(0,0,0,.25);border-radius:8px;font:600 18px Onest;background:#fff;color:#111}
+.dx-r input[aria-invalid=true]{border-color:#c0392b}
+.dx-go,.dx-want,.dx-reset{height:48px;padding:0 18px;border:0;border-radius:8px;font:700 16px Onest;cursor:pointer}
+.dx-go,.dx-want{background:var(--coral);color:var(--ink)}
+.dx-reset{background:transparent;border:1px solid currentColor;color:inherit}
+.dx-err{min-height:1.2em;margin:6px 0 0;color:#ff9b8f;font:600 14px Onest}
+.dx-res{margin-top:10px}
+.dx-card{display:none;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:8px;background:#fff;color:#111;font:500 15px Onest}
+.dx-card b{background:#ffe27a;padding:0 6px;border-radius:4px}
+.dx-ok{margin:10px 0 12px;font:700 17px Onest}
+.dx-b{display:flex;flex-wrap:wrap;gap:10px}
+.k-pl li.k-new .k-p{background:#ffe27a;color:#111;padding:0 6px;border-radius:4px;transition:background .4s}
+@media (max-width:960px){.dx-card{display:flex}}
+@media (prefers-reduced-motion:reduce){.k-pl li.k-new .k-p{transition:none}}
+.dx .dx-l{color:rgba(255,255,255,.85)}

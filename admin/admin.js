@@ -530,9 +530,21 @@ function chart(series){if(!series.length)return "";var W=1000,H=220,pad=28,max=M
   var ticks=[0,Math.round(max/2),max].map(function(v){var y=H-pad-(H-pad)*(v/max);return '<text class="ax" x="0" y="'+(y+4)+'">'+v+'</text><line x1="'+pad+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="rgba(43,37,38,.08)"/>';}).join("");
   var lab=[0,Math.floor(n/2),n-1].map(function(i){var d=new Date(series[i].date.slice(0,10)+"T12:00:00");return '<text class="ax" text-anchor="middle" x="'+(pad+i*bw+bw/2)+'" y="'+(H-6)+'">'+d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3)+'</text>';}).join("");
   return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Визиты по дням">'+ticks+out+lab+'</svg>';}
+var BK="source";
+function bkCell(v,status){if(status==="error")return '<span class="bk-err">ошибка</span>';return v===null||v===undefined?'<span class="bk-na">нет данных</span>':num(v);}
+function breakdown(b){if(!b||!b.slices)return "";var s=b.slices.filter(function(x){return x.key===BK;})[0]||b.slices[0];
+  var head='<style>.bk-wrap{overflow-x:auto}.bk-t{width:100%;border-collapse:collapse;font-size:14px}.bk-t th,.bk-t td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(0,0,0,.08);white-space:nowrap}.bk-t th:first-child,.bk-t td:first-child{text-align:left}.bk-na{opacity:.55}.bk-err{color:#c0392b}.bk-nolabel td:first-child{opacity:.7}.bk-seg{margin:0 0 12px}.bk-hint{font-size:13px;opacity:.7}<\/style><div class="panel bk" id="bk"><h3>Источники и&nbsp;события</h3><div class="seg bk-seg">'+b.slices.map(function(x){return '<button data-bk="'+x.key+'"'+(x.key===s.key?' class="on"':'')+'>'+h(x.title)+'</button>';}).join("")+'</div>';
+  if(s.status==="error")return head+'<div class="note">Ошибка интеграции с&nbsp;Метрикой: '+h(s.error||"")+'</div></div>';
+  if(s.status==="empty")return head+'<div class="note">0 визитов за&nbsp;период.</div></div>';
+  var miss=b.goals.filter(function(g){return !g.ready;}).map(function(g){return g.key;});
+  return head+'<div class="bk-wrap"><table class="bk-t"><thead><tr><th>'+h(s.title)+'</th><th>Визиты</th><th>Отказы</th><th>Открыли демо</th><th>Правки в&nbsp;демо</th><th>Заявки</th><th>Конверсия</th></tr></thead><tbody>'+
+    s.rows.map(function(r){return '<tr'+(r.empty?' class="bk-nolabel"':'')+'><td>'+h(r.name)+'</td><td>'+num(r.visits)+'</td><td>'+Math.round(r.bounce)+'%</td><td>'+bkCell(r.demo_open)+'</td><td>'+bkCell(r.demo_change)+'</td><td>'+bkCell(r.leads)+'</td><td>'+(r.conversion===null||r.conversion===undefined?'—':r.conversion+'%')+'</td></tr>';}).join("")+
+    '</tbody></table></div>'+(miss.length?'<p class="bk-hint">«Нет данных» — цель ещё не создана в&nbsp;Метрике: '+h(miss.join(", "))+'.</p>':'')+'</div>';}
+function bindBreakdown(b){var el=$("#bk");if(!el)return;el.onclick=function(e){var k=e.target.dataset&&e.target.dataset.bk;if(k){BK=k;el.outerHTML=breakdown(b);bindBreakdown(b);}};}
 function viewAnalytics(){
   document.title="Аналитика — кабинет Актуалити";
   var pg=shell("an");
+
   pg.innerHTML='<div class="ph"><div><h1>Аналитика</h1><p id="per">Данные Яндекс Метрики</p></div><div class="seg" id="seg"><button data-d="7">7 дней</button><button data-d="30">30 дней</button><button data-d="90">90 дней</button></div></div><div id="site"><p class="load">Загружаем цифры…</p></div><h2 class="sec">Статьи</h2><div id="arts"><p class="load">Загружаем…</p></div>';
   $$("#seg button").forEach(function(b){b.classList.toggle("on",+b.dataset.d===period);});
   $("#seg").onclick=function(e){if(e.target.dataset.d){period=+e.target.dataset.d;viewAnalytics();}};
@@ -546,7 +558,7 @@ function viewAnalytics(){
       '<div class="kpi"><div class="l">Время на сайте</div><div class="v">'+dur(c.duration)+'</div><div class="d">'+delta(c.duration,p.duration)+'</div></div></div>'+
       '<div class="goals">'+d.goals.map(function(g){var v=c["goal"+g.id]||0;return '<div class="goal"><div class="v">'+num(v)+'</div><div class="l">'+h(g.name)+(COMPARE?' · '+delta(v,p["goal"+g.id]||0):'')+'</div></div>';}).join("")+'</div>'+
       '<div class="chart"><h3>Визиты по&nbsp;дням</h3>'+chart(d.series)+'</div>'+
-      '<div class="grid2"><div class="panel"><h3>Откуда приходят</h3>'+bars(d.sources,SRC)+'</div><div class="panel"><h3>Устройства</h3>'+bars(d.devices,DEV)+'</div><div class="panel"><h3>Популярные страницы</h3>'+bars(d.pages.map(function(x){return {name:x.name==="/"?"Главная":x.name,value:x.value};}))+'</div></div>';
+      '<div class="grid2"><div class="panel"><h3>Откуда приходят</h3>'+bars(d.sources,SRC)+'</div><div class="panel"><h3>Устройства</h3>'+bars(d.devices,DEV)+'</div><div class="panel"><h3>Популярные страницы</h3>'+bars(d.pages.map(function(x){return {name:x.name==="/"?"Главная":x.name,value:x.value};}))+'</div></div>'+breakdown(d.breakdown);bindBreakdown(d.breakdown);
   }).catch(function(e){$("#site").innerHTML='<div class="note">'+(e.code==="no_metrika"?"Метрика пока не подключена к кабинету. Как только доступ появится, здесь будут цифры сайта.":h(e.message))+'</div>';});
   api("GET","/analytics/articles?days="+period).then(function(d){var box=$("#arts");
     if(!d.articles.length){box.innerHTML='<div class="note">Опубликованных статей пока нет. После публикации здесь появятся просмотры, время чтения и&nbsp;источники по&nbsp;каждой статье.</div>';return;}

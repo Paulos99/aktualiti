@@ -29,7 +29,7 @@
 <link rel="preload" href="assets/img/n-auto.webp" as="image" fetchpriority="high" media="(min-width:861px)">
 <link rel="preload" href="assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css?v=11">
-<link rel="stylesheet" href="assets/demo.css?v=2">
+<link rel="stylesheet" href="assets/demo.css?v=3">
 <link rel="stylesheet" href="assets/hero-v3.css?v=2">
 <link rel="stylesheet" href="assets/cursor.css?v=4">
 <link rel="stylesheet" href="assets/select.css?v=1">
@@ -161,7 +161,7 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
   <div class="copy">
     <h1><span class="ln"><span>Всегда</span></span><span class="ln"><span>актуальный сайт.</span></span><span class="ln"><span><em>Без программиста.</em></span></span></h1>
     <p class="sub">Цены, товары, услуги, фото и тексты меняете сами в кабинете. Заявки собираются там же.</p>
-    <div class="cta"><a class="btn" href="#order">Обсудить сайт</a><a class="lnk" href="#cabinet">Посмотреть кабинет</a></div>
+    <div class="cta"><a class="btn" href="#order">Обсудить сайт</a><a class="lnk" href="#cabinet" data-demo="price" data-from="hero">Посмотреть кабинет</a></div>
   </div>
 
   <div class="stage" id="stage" aria-roledescription="карусель" aria-label="Сферы бизнеса">
@@ -374,12 +374,14 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
 <script src="assets/select.js?v=1" defer></script>
 <script src="assets/lenis.min.js?v=1" defer></script>
 <script src="assets/smooth.js?v=2" defer></script>
-<script src="assets/legal.js?v=3" defer></script>
+<script src="assets/legal.js?v=4" defer></script>
 <script>(function(){var loaded=false;function load(cb){if(loaded){cb&&cb();return;}loaded=true;var s=document.createElement('script');s.src='assets/demo.js';s.onload=function(){cb&&cb();};document.body.appendChild(s);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-demo]');if(!b||window.__demoReady)return;e.preventDefault();e.stopPropagation();load(function(){window.__demoReady=true;b.click();});},true);
 document.addEventListener('pointerover',function(e){if(e.target.closest&&e.target.closest('[data-demo]'))load();},{passive:true});
 var idle=window.requestIdleCallback||function(f){setTimeout(f,2500)};
-window.addEventListener('load',function(){idle(function(){load();},{timeout:4000});});})();</script>
+window.addEventListener('load',function(){idle(function(){load();},{timeout:4000});});
+function viaHash(){if(location.hash!=='#demo-price')return;load(function(){window.__demoReady=true;if(window.aktDemo)window.aktDemo.open('price',null,'hash');});}
+window.addEventListener('hashchange',viaHash);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',viaHash);else viaHash();})();</script>
 <script>(function(){var w=document.getElementById('win');if(!w)return;var imgs=document.querySelectorAll('.hbg img'),k=0;
 function bg(src){return src.replace(/n-([a-z]+)(-s)?[.]webp/,'bg-$1.webp');}
 function show(src){if(!src)return;src=bg(src);var n=imgs[1-k],o=imgs[k];if(o.getAttribute('src')===src)return;n.src=src;n.className='on';o.className='';k=1-k;}
