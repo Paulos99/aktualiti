@@ -62,7 +62,16 @@ export function dropReason(update) {
     // Личка: пропускаем только Павла, без требования слова «бот»; фото, голосовые, документы и подписи тоже.
     return String((msg.from || {}).id) === PAVEL_ID && String(chat.id) === PAVEL_ID ? null : "dm_other_user";
   }
-  if (String(chat.id) !== CHAT_ID) return "other_chat";
+  const cid = String(chat.id);
+  if (cid === STARTUP_CHAT_ID) {
+    // Чат команды: только слово «бот» или тег, обычные реплаи боту не берём.
+    if (mentionsBot(msg)) return null;
+    for (const field of ["text", "caption"]) {
+      if (BOT_WORD.test(msg[field] || "")) return null;
+    }
+    return "not_addressed";
+  }
+  if (cid !== CHAT_ID) return "other_chat";
   if (mentionsBot(msg)) return null;
   const rfrom = (msg.reply_to_message || {}).from || {};
   if (rfrom.is_bot && (rfrom.username || "").toLowerCase() === BOT_USERNAME) return null;

@@ -53,3 +53,17 @@ for (const bad of ["12345", "@ab", "@12345", "abc@mail.ru", "привет", "+7 
 }
 
 console.log("WORKER_TESTS_OK: all 6 groups passed");
+
+// 7. Startup team chat: only «бот» word or @tag, no plain replies
+{
+  const { dropReason } = await import("./worker.js");
+  const S = { id: -1005661103217, type: "supergroup" };
+  const u = (m) => ({ update_id: 1, message: { message_id: 1, from: { id: 5 }, chat: S, ...m } });
+  assert.equal(dropReason(u({ text: "бот, привет" })), null);
+  assert.equal(dropReason(u({ caption: "Бот глянь" })), null);
+  assert.equal(dropReason(u({ text: "эй @aktuality_mail_bot", entities: [{ type: "mention", offset: 3, length: 19 }] })), null);
+  assert.equal(dropReason(u({ text: "ок", reply_to_message: { from: { is_bot: true, username: "aktuality_mail_bot" } } })), "not_addressed");
+  assert.equal(dropReason(u({ text: "работа" })), "not_addressed");
+  assert.equal(dropReason({ update_id: 2, message: { message_id: 1, from: { id: 5 }, chat: { id: -100123, type: "group" }, text: "бот" } }), "other_chat");
+  console.log("WORKER_TESTS_OK: group 7 passed");
+}
