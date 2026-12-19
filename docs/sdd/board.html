@@ -50,18 +50,18 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--panel)
 footer{margin-top:26px;font-size:12px;color:var(--graphite)}
 @media (max-width:480px){.wrap{padding:20px 14px 36px}.top h1{font-size:24px}.grid{grid-template-columns:1fr}.tally li{padding:5px 8px}}
 </style></head><body><div class="wrap">
-<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/aktualiti · обновлено 19 декабря в 06:26 (МСК)</p></div>
-<ul class="tally"><li class="hot"><b>1</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>0</b>в работе</li><li><b>5</b>готово</li></ul></div>
-<div class="grid"><article class="chg s-proposal">
-  <header><span class="badge">Ждёт твоего «ок»</span><time>18 декабря в 14:11</time></header>
-  <h2>Ссылка на смену пароля для другого пользователя</h2>
-  <p class="id"><code>cabinet-password-link</code></p>
+<div class="top"><div><h1>Разработка по спекам</h1><p>Paulos99/aktualiti · обновлено 19 декабря в 09:33 (МСК)</p></div>
+<ul class="tally"><li class=""><b>0</b>ждут «ок»</li><li><b>0</b>одобрено</li><li><b>1</b>в работе</li><li><b>1</b>готово</li></ul></div>
+<div class="grid"><article class="chg s-progress">
+  <header><span class="badge">В работе</span><time>19 декабря в 09:33</time></header>
+  <h2>GEO P0–P1: факты о студии для поиска и нейросетей</h2>
+  <p class="id"><code>geo-p0-p1-fixes</code></p>
   
-  <ol class="steps"><li class="now">Спека</li><li class="">«Ок» Павла</li><li class="">Задачи</li><li class="">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:5"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><b>0<span> из 5 задач</span></b><em>0%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 4 модуля</h3><ul><li><code>admin/admin.js</code></li><li><code>admin/admin.css</code></li><li><code>server/admin-fn/index.py</code></li><li><code>server/admin-fn/auth.py</code></li></ul></div>
-  <details open><summary>План задач</summary><div class="grp"><h4>Ссылка из кабинета</h4><ul><li class="">Показать вошедшему пользователю других пользователей кабинета.</li><li class="">По нажатию на другого пользователя выдать одноразовую ссылку и показать её для копирования.</li><li class="">Не выдавать ссылку пользователю для самого себя.</li><li class="">Новая ссылка отменяет прежнюю неиспользованную ссылку этого человека.</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="">Локально проверить: ссылка выдаётся другому, по ней ставится новый пароль, повторно ссылка не работает, старая ссылка после новой не работает. На прод не выкладывать.</li></ul></div></details>
+  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="now">Задачи</li><li class="">Готово</li></ol>
+  <div class="meter"><div class="tiles" style="--n:16"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><b>10<span> из 16 задач</span></b><em>63%</em></div>
+  <p class="next"><span>Дальше:</span> Вилка цен («от … ₽») и сроков («от … дней») на главную, в Schema.org и <code>llms.txt</code></p>
+  <div class="mods"><h3>Graphify: затронуто 15 модулей</h3><ul><li><code>index.html</code></li><li><code>assets/style.css</code></li><li><code>assets/img/case-eslavia.webp</code></li><li><code>eslavia.ru</code></li><li><code>privacy/index.html</code></li><li><code>cookies/index.html</code></li><li><code>consent/index.html</code></li><li><code>llms.txt</code></li><li><code>server/www-redirect/index.html</code></li><li><code>server/admin-fn/render.py</code></li><li><code>assets/blog.css</code></li><li><code>server/admin-fn/index.py</code></li><li><code>blog-views.json</code></li><li><code>server/admin-fn/test_blog_views.py</code></li><li><code>info@aktuality.ru</code></li></ul></div>
+  <details open><summary>План задач</summary><div class="grp"><h4>Реализовано локально в ветке feat/geo-p0-p1</h4><ul><li class="ok">Реквизиты ИП Тонкова А. С. и адрес (г. Иваново, Шереметевский просп., 1, офис 2) в подвале главной, privacy/cookies/consent и блога, плюс адрес в контактах</li><li class="ok">Видимое упоминание Иваново в контактах, подвале, FAQ и <code>FAQPage</code></li><li class="ok">Переименовать модуль «Отзывы» в «Модуль отзывов для сайта клиента»</li><li class="ok">Schema.org: <code>ProfessionalService</code>, <code>legalName</code>, <code>PostalAddress</code>, <code>areaServed</code> Иваново</li><li class="ok">Готовый <code>/llms.txt</code> в корне сайта (только подтверждённые факты)</li><li class="ok"><code>canonical</code> и <code>noindex, follow</code> в <code>server/www-redirect/index.html</code></li><li class="ok">Автор блога «Студия Актуалити» (текст, <code>article:author</code>, <code>Article.author</code> как <code>Organization</code>)</li><li class="ok">Счётчик просмотров статей блога (<code>render.py</code>, <code>blog.css</code>, <code>GET /blog/views</code>, <code>POST /blog/view</code>, <code>sessionStorage</code>, исключение команды)</li><li class="ok">Кейс «Эславия» на главной (<code>#case</code>, живой скриншот <code>assets/img/case-eslavia.webp</code>, задача, решение, ссылка)</li><li class="ok">Юнит-тесты (<code>test_blog_views.py</code> 6/6, <code>test_metrika.py</code> 3/3) и проверка Playwright (390px и 1366px)</li></ul></div><div class="grp"><h4>Ждёт данных от Павла / Алины и выкладки</h4><ul><li class="">Вилка цен («от … ₽») и сроков («от … дней») на главную, в Schema.org и <code>llms.txt</code></li><li class="">Первые клиентские отзывы на главную</li><li class="">Публичные ссылки ВК, Telegram и Яндекс Карт Актуалити в <code>sameAs</code></li><li class="">Почта <code>info@aktuality.ru</code> на сайте, в правовых страницах, JSON-LD и <code>llms.txt</code> (после создания Алиной)</li><li class="">Мета-теги Google Search Console и Bing Webmaster Tools + отправка sitemap</li><li class="">Бэкап, перерендер 32 статей блога и выкладка на прод после «выкладывай»</li></ul></div></details>
 </article>
 <article class="chg s-done">
   <header><span class="badge">Готово</span><time>19 декабря в 06:26</time></header>
@@ -73,50 +73,6 @@ footer{margin-top:26px;font-size:12px;color:var(--graphite)}
   
   <div class="mods"><h3>Graphify: затронуто 12 модулей</h3><ul><li><code>index.html</code></li><li><code>assets/style.css</code></li><li><code>assets/hero-v3.css</code></li><li><code>assets/legal.css</code></li><li><code>assets/legal.js</code></li><li><code>assets/app.js</code></li><li><code>assets/demo.css</code></li><li><code>admin/admin.js</code></li><li><code>server/admin-fn/render.py</code></li><li><code>server/admin-fn/metrika.py</code></li><li><code>server/admin-fn/index.py</code></li><li><code>server/cf-worker/worker.js</code></li></ul></div>
   <details><summary>План задач</summary><div class="grp"><h4>Блок P0 (аналитика, UTM, мобильная конверсия)</h4><ul><li class="ok">Подготовить фикс UTM-редиректов (<code>server/www-redirect/index.html</code> и <code>server/utm-redirect-worker/worker.js</code>) с инструкцией выкладки</li><li class="ok">Исправить мобильную cookie-плашку <code>#cookie-note</code> и отступ CTA в <code>assets/legal.css</code> и <code>assets/hero-v3.css</code></li><li class="ok">Добавить счётчик Яндекс Метрики <code>115071024</code> (с изоляцией команды) в генераторы и HTML КП <code>/workspace/kp-niche</code></li><li class="ok">Подключить <code>legal.css</code> и <code>legal.js</code> в шаблоны блога (<code>server/admin-fn/render.py</code>) и исправить корневой путь <code>/cookies/</code> в <code>assets/legal.js</code></li></ul></div><div class="grp"><h4>Блок P1 (дочитывания, форма, первый экран и демо)</h4><ul><li class="ok">Исправить <code>READ_JS</code> в <code>render.py</code>, формулу <code>read_rate</code>, взвешенные средние и <code>includes_today</code> в <code>metrika.py</code> и <code>admin/admin.js</code></li><li class="ok">Обновить форму заявки (<code>index.html</code>, <code>assets/app.js</code>) и сервер (<code>server/cf-worker/worker.js</code>): необязательное имя, сфера без предвыбора, телефон или Telegram <code>@username</code></li><li class="ok">Исправить первый экран 1366×936, контраст меню «Польза», мобильную шапку 390px и вкладку демо «Цены и услуги»</li></ul></div><div class="grp"><h4>Проверка и документация</h4><ul><li class="ok">Прогнать юнит-тесты <code>metrika.py</code> и <code>cf-worker/worker.js</code></li><li class="ok">Поднять локальный сервер, прогнать Playwright (360/390/430/1366px), сохранить скриншоты «стало» в <code>/workspace/aktualiti/p0-fixes/</code></li><li class="ok">Обновить общую HTML-спеку <code>/workspace/aktualiti/specs/aktualiti-spec.html</code>, пересобрать доску SDD (<code>docs/sdd/board.html</code> и <code>board-390.png</code>)</li></ul></div></details>
-</article>
-<article class="chg s-done">
-  <header><span class="badge">Готово</span><time>18 декабря в 15:53</time></header>
-  <h2>Доступ MCP к вкладке «Автопостинг» и публикация статьи по ответу человека</h2>
-  <p class="id"><code>mcp-autopost-access</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>5<span> из 5 задач</span></b><em>100%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 0 модулей</h3><p class="muted">Раздел «Затронутые модули (Graphify)» в design.md ещё не заполнен</p></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Задачи</h4><ul><li class="ok">Инструменты списка, создания и статуса материалов автопостинга.</li><li class="ok">publish_autopost только для согласованного материала.</li><li class="ok">publish_article по ответу человека.</li><li class="ok">Обновить admin/skill.md.</li><li class="ok">Локальная проверка в сухом режиме, OAuth-регрессия.</li></ul></div></details>
-</article>
-<article class="chg s-done">
-  <header><span class="badge">Готово</span><time>18 декабря в 15:44</time></header>
-  <h2>Вход ChatGPT в кабинет через OAuth</h2>
-  <p class="id"><code>chatgpt-oauth-login</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>5<span> из 5 задач</span></b><em>100%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 2 модуля</h3><ul><li><code>server/admin-fn/index.py</code></li><li><code>server/admin-fn/oauth.py</code></li></ul></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Сервер авторизации</h4><ul><li class="ok">Отдавать метаданные защищённого ресурса и сервера авторизации, в 401 от /mcp указывать метаданные.</li><li class="ok">Сделать регистрацию клиента, страницу входа и разрешения, код с PKCE S256.</li><li class="ok">Выдавать токен доступа и токен обновления, обновлять и отзывать подключение.</li></ul></div><div class="grp"><h4>Доступ к MCP</h4><ul><li class="ok">Пускать /mcp по токену OAuth и по персональному токену, без токена отвечать отказом.</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Локально проверить поток ChatGPT, повторное подключение через обновление токена, вход Codex по токену, отказ без авторизации, сохранение статьи черновиком. На прод не выкладывать.</li></ul></div></details>
-</article>
-<article class="chg s-done">
-  <header><span class="badge">Готово</span><time>18 декабря в 15:40</time></header>
-  <h2>Автопостинг постов и каруселей после согласования</h2>
-  <p class="id"><code>autopost-approved-posts</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>6<span> из 6 задач</span></b><em>100%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 6 модулей</h3><ul><li><code>admin/autopost.js</code></li><li><code>admin/admin.js</code></li><li><code>admin/admin.css</code></li><li><code>admin/index.html</code></li><li><code>server/admin-fn/index.py</code></li><li><code>server/admin-fn/social.py</code></li></ul></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Вкладка</h4><ul><li class="ok">Сделать вкладку «Автопостинг» для поста, карусели и видео.</li><li class="ok">Материалы вкладки не показывать на сайте.</li></ul></div><div class="grp"><h4>Согласование и площадки</h4><ul><li class="ok">Публиковать материал только после согласования.</li><li class="ok">Дать выбор Telegram, ВК или обеих площадок.</li><li class="ok">Без адреса канала не отправлять в Telegram и сообщать об этом.</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Проверить создание, согласование и выбор площадок локально, без отправки в реальные соцсети и без выкладки.</li></ul></div></details>
-</article>
-<article class="chg s-done">
-  <header><span class="badge">Готово</span><time>18 декабря в 14:56</time></header>
-  <h2>Кнопки публикации у черновика статьи</h2>
-  <p class="id"><code>article-draft-publish-buttons</code></p>
-  
-  <ol class="steps"><li class="past">Спека</li><li class="past">«Ок» Павла</li><li class="past">Задачи</li><li class="past">Готово</li></ol>
-  <div class="meter"><div class="tiles" style="--n:6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b>6<span> из 6 задач</span></b><em>100%</em></div>
-  
-  <div class="mods"><h3>Graphify: затронуто 4 модуля</h3><ul><li><code>admin/admin.js</code></li><li><code>admin/admin.css</code></li><li><code>server/admin-fn/index.py</code></li><li><code>server/admin-fn/social.py</code></li></ul></div>
-  <details><summary>План задач</summary><div class="grp"><h4>Кнопки в черновиках</h4><ul><li class="ok">Показать у каждой новой статьи в черновиках кнопки «Сайт», «ВК» и «ТГ».</li><li class="ok">Кнопка «Сайт» публикует статью только на сайт.</li></ul></div><div class="grp"><h4>Соцсети по кнопке</h4><ul><li class="ok">Кнопка «ВК» отправляет статью только во ВК и не дублирует пост.</li><li class="ok">Кнопка «ТГ» без адреса канала ничего не отправляет и говорит, что канал не указан.</li><li class="ok">Убрать автоматическую отправку статьи в соцсети при публикации на сайте.</li></ul></div><div class="grp"><h4>Проверка</h4><ul><li class="ok">Проверить три кнопки на черновике локально, без публикации в реальный канал и без выкладки на прод.</li></ul></div></details>
 </article></div>
 <footer>Собрано из <code>openspec/changes</code> командой <code>node tools/sdd-board.mjs</code>. Модули берутся из раздела «Затронутые модули (Graphify)» в design.md.</footer>
 </div></body></html>

@@ -28,7 +28,7 @@ DATA = auth.DATA
 SITE_BUCKET = os.environ.get("SITE_BUCKET", "aktuality.ru")
 LOCAL = os.environ.get("LOCAL") == "1"
 COOKIE = "akt_s" if LOCAL else "__Host-akt_s"
-ORIGINS = {"https://aktuality.ru", "https://www.aktuality.ru"} | ({"http://localhost:8080"} if LOCAL else set())
+ORIGINS = {"https://aktuality.ru", "https://www.aktuality.ru"} | ({"http://localhost:8080", "http://127.0.0.1:8080"} if LOCAL else set())
 MSK = timezone(timedelta(hours=3))
 
 _token = {"v": None}
@@ -160,6 +160,10 @@ def route(st, method, path, headers, q, event, origin, ip):
             raise HttpError(404, "Ссылка устарела или уже использована. Попросите новую.")
         tok = auth.create_session(st, u["login"])
         return _resp(200, {"login": u["login"], "name": u.get("name"), "token": tok}, origin, _cookie(tok, auth.SESSION_TTL))
+    if path == "/blog/views" and method == "GET":
+        return blog_views_get(st, q, origin)
+    if path == "/blog/view" and method == "POST":
+        return blog_view_inc(st, _body(event), origin)
     if path == "/health":
         return _resp(200, {"ok": True}, origin)
 
@@ -637,3 +641,42 @@ def mcp_endpoint(st, method, headers, event):
     if out is None:
         return {"statusCode": 202, "headers": hdr, "body": ""}
     return {"statusCode": status, "headers": hdr, "body": json.dumps(out, ensure_ascii=False)}
+
+
+# ---------------- Просмотры статей блога ----------------
+_VIEW_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,120}$")
+_VIEWS_KEY = "blog-views.json"
+
+
+def _load_views(st):
+    d = get_json(st, DATA, _VIEWS_KEY)
+    return d if isinstance(d, dict) else {}
+
+
+def _valid_view_slug(slug):
+    s = str(slug or "").strip().lower()
+    if not _VIEW_SLUG_RE.match(s):
+        raise HttpError(400, "Некорректный slug статьи")
+    return s
+
+
+def blog_views_get(st, q, origin):
+    data = _load_views(st)
+    if q.get("slugs"):
+        out = {}
+        for raw in str(q.get("slugs")).split(",")[:100]:
+            s = raw.strip().lower()
+            if _VIEW_SLUG_RE.match(s):
+                out[s] = int(data.get(s) or 0)
+        return _resp(200, {"views": out}, origin)
+    slug = _valid_view_slug(q.get("slug"))
+    return _resp(200, {"slug": slug, "views": int(data.get(slug) or 0)}, origin)
+
+
+def blog_view_inc(st, body, origin):
+    slug = _valid_view_slug((body or {}).get("slug"))
+    data = _load_views(st)
+    n = int(data.get(slug) or 0) + 1
+    data[slug] = n
+    put_json(st, DATA, _VIEWS_KEY, data)
+    return _resp(200, {"slug": slug, "views": n}, origin)

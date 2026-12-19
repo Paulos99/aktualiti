@@ -28,7 +28,7 @@
 <link rel="preload" href="assets/img/n-auto-s.webp" as="image" fetchpriority="high" media="(max-width:860px)">
 <link rel="preload" href="assets/img/n-auto.webp" as="image" fetchpriority="high" media="(min-width:861px)">
 <link rel="preload" href="assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 <link rel="stylesheet" href="assets/demo.css?v=2">
 <link rel="stylesheet" href="assets/hero-v3.css?v=2">
 <link rel="stylesheet" href="assets/cursor.css?v=4">
@@ -40,14 +40,29 @@
  "@context": "https://schema.org",
  "@graph": [
   {
-   "@type": "Organization",
+   "@type": [
+    "Organization",
+    "ProfessionalService"
+   ],
    "@id": "https://aktuality.ru/#org",
    "name": "Актуалити",
    "url": "https://aktuality.ru/",
    "logo": "https://aktuality.ru/icon-512.png",
    "telephone": "+79960263509",
    "email": "smmsfera2026@mail.ru",
-   "description": "Создание сайтов с кабинетом администратора для малого бизнеса, которому важно часто обновлять сайт."
+   "description": "Создание сайтов с кабинетом администратора для малого бизнеса, которому важно часто обновлять сайт.",
+   "legalName": "Индивидуальный предприниматель Тонкова Алина Сергеевна",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Шереметевский просп., 1, офис 2",
+    "addressLocality": "Иваново",
+    "addressRegion": "Ивановская область",
+    "addressCountry": "RU"
+   },
+   "areaServed": {
+    "@type": "City",
+    "name": "Иваново"
+   }
   },
   {
    "@type": "Service",
@@ -119,6 +134,14 @@
      "acceptedAnswer": {
       "@type": "Answer",
       "text": "Рассказать о бизнесе и прислать прайс или каталог, логотип и фото, если они есть. Остальное спросим сами."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Где вы находитесь и с кем работаете?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Студия Актуалити работает в Иванове (Шереметевский просп., 1, офис 2). Создаём сайты с кабинетом администратора для малого бизнеса в Иванове и по всей России — встречаемся в офисе или общаемся онлайн."
      }
     }
    ]
@@ -270,9 +293,41 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
         <li class="rv"><b>Подарочные сертификаты</b></li>
         <li class="rv"><b>Лист ожидания</b></li>
         <li class="rv"><b>Предоплата</b></li>
-        <li class="rv"><b>Отзывы</b></li>
+        <li class="rv"><b>Модуль отзывов для&nbsp;сайта клиента</b></li>
         <li class="rv"><b>QR-билеты</b></li>
       </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec case" id="case">
+  <div class="wrap">
+    <div class="case-head">
+      <div>
+        <span class="case-tag rv">Реализованный проект</span>
+        <h2 class="h2 rv">Кейс: «Эславия»</h2>
+        <p class="lead rv" style="margin-top:24px">Бренд женского домашнего трикотажа из&nbsp;Иванова и&nbsp;Кохмы: опт от&nbsp;5&nbsp;000&nbsp;₽ и&nbsp;розница, размеры 42–72.</p>
+      </div>
+      <a class="case-link rv" href="https://eslavia.ru/" target="_blank" rel="noopener">Открыть сайт eslavia.ru <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="case-grid">
+      <a class="case-shot rv" href="https://eslavia.ru/" target="_blank" rel="noopener" aria-label="Открыть сайт eslavia.ru">
+        <img src="assets/img/case-eslavia.webp" width="1440" height="900" loading="lazy" alt="Главная страница сайта eslavia.ru — каталог женского трикотажа Эславия">
+      </a>
+      <div class="case-body rv">
+        <div class="case-blk">
+          <h3>Задача</h3>
+          <p>Собрать ассортимент в&nbsp;одном месте и&nbsp;дать покупателям быстрый путь к&nbsp;каталогу, оптовому прайсу и&nbsp;менеджеру&nbsp;— без&nbsp;ручной рассылки фото каждой модели.</p>
+        </div>
+        <div class="case-blk">
+          <h3>Что сделали</h3>
+          <ul class="case-list">
+            <li>Онлайн-каталог на&nbsp;<b>98 моделей</b> в&nbsp;6&nbsp;категориях с&nbsp;поиском и&nbsp;фильтром по&nbsp;размерам 42–72.</li>
+            <li>Личный кабинет: владелица меняет цены и&nbsp;добавляет новинки с&nbsp;телефона, обновляет прайс из&nbsp;Excel и&nbsp;скачивает свежий PDF-прайс.</li>
+            <li>Связка с&nbsp;Telegram-каналом и&nbsp;Mini App каталога: правка цены в&nbsp;кабинете сразу обновляет сайт и&nbsp;посты.</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -324,6 +379,7 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
       <details><summary>Можно ли принимать записи и брони с сайта?</summary><p>Да. Онлайн-запись и бронь стола подключаются как модули. Какие нужны именно вам, решим при знакомстве.</p></details>
       <details><summary>Сколько времени займёт работа?</summary><p>Это зависит от набора модулей и от того, как быстро будут готовы прайс или каталог и фото. Срок называем после знакомства с задачей.</p></details>
       <details><summary>Что нужно от меня для старта?</summary><p>Рассказать о бизнесе и прислать прайс или каталог, логотип и фото, если они есть. Остальное спросим сами.</p></details>
+      <details><summary>Где вы&nbsp;находитесь и&nbsp;с&nbsp;кем работаете?</summary><p>Студия Актуалити работает в&nbsp;Иванове (Шереметевский просп., 1, офис&nbsp;2). Создаём сайты с&nbsp;кабинетом администратора для&nbsp;малого бизнеса в&nbsp;Иванове и&nbsp;по&nbsp;всей России&nbsp;— встречаемся в&nbsp;офисе или&nbsp;общаемся онлайн.</p></details>
     </div>
   </div>
 </section>
@@ -336,6 +392,7 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
       <ul class="ct rv">
         <li><b><a href="tel:+79960263509">+7 (996) 026-35-09</a></b></li>
         <li><a href="mailto:smmsfera2026@mail.ru">smmsfera2026@mail.ru</a></li>
+        <li class="ct-addr">г.&nbsp;Иваново, Шереметевский просп., 1, офис&nbsp;2</li>
       </ul>
     </div>
     <form id="lead" class="rv" novalidate>
@@ -367,6 +424,7 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
       <a href="cookies/">Политика cookie</a>
     </nav>
     <span>© 2026 Актуалити</span>
+    <p class="f-req">ИП&nbsp;Тонкова Алина Сергеевна · ИНН&nbsp;370228988944 · ОГРНИП&nbsp;326370000064096 · г.&nbsp;Иваново, Шереметевский просп., 1, офис&nbsp;2</p>
   </div>
 </footer>
 <script src="assets/app.js?v=14" defer></script>

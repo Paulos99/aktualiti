@@ -149,3 +149,10 @@ img{max-width:100%;display:block}
 .bh-menu a:not(.bh-btn):hover{color:var(--coral)}
 .bh-menu a.bh-btn{margin-top:8px}
 @media (max-width:600px){.bh-fly{top:10px}.bh-fly-logo,.bh-burger{width:42px;height:42px}.bh-fly-cta{min-height:42px;padding:9px 14px;font-size:13.5px}.bh-menu{left:0;top:54px}}
+
+.a-views,.c-views{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.a-views[hidden],.c-views[hidden]{display:none}
+.a-views b,.c-views b{font-weight:500}
+.v-eye{flex:none;opacity:.75}
+.c-views .v-eye{width:14px;height:14px}
+.bf-req{flex:1 0 100%;margin:4px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.5;color:rgba(255,255,255,.52)}
