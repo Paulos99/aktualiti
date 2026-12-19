@@ -28,13 +28,13 @@
 <link rel="preload" href="assets/img/n-auto-s.webp" as="image" fetchpriority="high" media="(max-width:860px)">
 <link rel="preload" href="assets/img/n-auto.webp" as="image" fetchpriority="high" media="(min-width:861px)">
 <link rel="preload" href="assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=10">
-<link rel="stylesheet" href="assets/demo.css">
-<link rel="stylesheet" href="assets/hero-v3.css">
+<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/demo.css?v=2">
+<link rel="stylesheet" href="assets/hero-v3.css?v=2">
 <link rel="stylesheet" href="assets/cursor.css?v=4">
 <link rel="stylesheet" href="assets/select.css?v=1">
 <link rel="stylesheet" href="assets/lenis.css?v=1">
-<link rel="stylesheet" href="assets/legal.css?v=2">
+<link rel="stylesheet" href="assets/legal.css?v=3">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -159,7 +159,7 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
   </header>
 
   <div class="copy">
-    <h1><span class="ln"><span>Всегда</span></span><span class="ln"><span>актуальный</span></span><span class="ln"><span>сайт.</span></span><span class="ln"><span><em>Без</em></span></span><span class="ln"><span><em>программиста.</em></span></span></h1>
+    <h1><span class="ln"><span>Всегда</span></span><span class="ln"><span>актуальный сайт.</span></span><span class="ln"><span><em>Без программиста.</em></span></span></h1>
     <p class="sub">Цены, товары, услуги, фото и тексты меняете сами в кабинете. Заявки собираются там же.</p>
     <div class="cta"><a class="btn" href="#order">Обсудить сайт</a><a class="lnk" href="#cabinet">Посмотреть кабинет</a></div>
   </div>
@@ -191,10 +191,10 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
       <div class="browser">
         <div class="bar"><i></i>Кабинет администратора</div>
         <div class="shot">
-          <img data-cursor="light" src="assets/img/adm-f-menu.webp" alt="Кабинет кафе: меню и стоп‑лист" width="2880" height="1280" loading="lazy" decoding="async">
+          <img data-cursor="light" src="assets/img/adm-f-menu.webp" srcset="assets/img/adm-f-menu-692s.webp 692w, assets/img/adm-f-menu-749s.webp 749w, assets/img/adm-f-menu-1038s.webp 1038w, assets/img/adm-f-menu-1498s.webp 1498w, assets/img/adm-f-menu-2074s.webp 2074w, assets/img/adm-f-menu.webp 2880w" sizes="(max-width: 860px) calc(100vw - 44px), (max-width: 1100px) calc(100vw - 80px), calc(60vw - 115px)" alt="Кабинет кафе: меню и стоп‑лист" width="2880" height="1280" loading="lazy" decoding="async">
         </div>
       </div>
-      <div class="phone"><img data-cursor="light" src="assets/img/ph-admin.webp" alt="Кабинет на телефоне: стоп‑лист" width="780" height="1688" loading="lazy" decoding="async"></div>
+      <div class="phone"><img data-cursor="light" src="assets/img/ph-admin.webp" srcset="assets/img/ph-admin-312.webp 312w, assets/img/ph-admin-368.webp 368w, assets/img/ph-admin-552.webp 552w, assets/img/ph-admin.webp 780w" sizes="(max-width: 600px) 102px, (max-width: 860px) 114px, 184px" alt="Кабинет на телефоне: стоп‑лист" width="780" height="1688" loading="lazy" decoding="async"></div>
     </div>
     <p class="lead demo-lead rv">Откройте любой модуль, поменяйте данные в кабинете и сразу увидите, как изменился сайт. Это демо: ничего не сохраняется.</p>
     </div>
@@ -234,8 +234,8 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
       </ul>
     </div>
     <div class="phones rv">
-      <div class="phone p1"><img data-cursor="light" src="assets/img/ph-menu.webp" alt="Меню кафе на телефоне" width="780" height="1688" loading="lazy" decoding="async"></div>
-      <div class="phone p2"><img data-cursor="light" src="assets/img/ph-book.webp" alt="Онлайн-запись в салон на телефоне" width="780" height="1688" loading="lazy" decoding="async"></div>
+      <div class="phone p1"><img data-cursor="light" src="assets/img/ph-menu.webp" srcset="assets/img/ph-menu-508s.webp 508w, assets/img/ph-menu-536.webp 536w, assets/img/ph-menu.webp 780w" sizes="(max-width: 860px) 178px, 254px" alt="Меню кафе на телефоне" width="780" height="1688" loading="lazy" decoding="async"></div>
+      <div class="phone p2"><img data-cursor="light" src="assets/img/ph-book.webp" srcset="assets/img/ph-book-508s.webp 508w, assets/img/ph-book-536.webp 536w, assets/img/ph-book.webp 780w" sizes="(max-width: 860px) 178px, 254px" alt="Онлайн-запись в салон на телефоне" width="780" height="1688" loading="lazy" decoding="async"></div>
     </div>
   </div>
 </section>
@@ -342,10 +342,11 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
       <!-- Заявки уходят в обработчик: Cloudflare Worker aktuality-bot (Telegram, тема «Заявки»). -->
       <input type="text" id="hp_check_2614" name="hp_check_2614" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <div class="fields">
-        <label for="f-name">Имя</label><input id="f-name" name="name" autocomplete="name" required>
-        <label for="f-phone">Телефон</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7" required>
+        <label for="f-name">Имя <span class="opt">(необязательно)</span></label><input id="f-name" name="name" autocomplete="name">
+        <label for="f-phone">Телефон или Telegram</label><input id="f-phone" name="phone" type="text" autocomplete="tel" placeholder="+7 999 123-45-67 или @username" required aria-describedby="contact-err">
+        <p class="agree-err" id="contact-err" role="alert" hidden style="margin:6px 0 0">Укажите телефон (10–15 цифр) или Telegram-ник в формате @username.</p>
         <label for="f-sphere">Сфера бизнеса</label>
-        <select id="f-sphere" name="sphere"><option>Ресторан или кафе</option><option>Бар</option><option>Клуб</option><option>Музей</option><option>Автосервис</option><option>Салон красоты</option><option>Другое</option></select>
+        <select id="f-sphere" name="sphere"><option value="">Выберите сферу</option><option>Ресторан или кафе</option><option>Бар</option><option>Клуб</option><option>Музей</option><option>Автосервис</option><option>Салон красоты</option><option>Другое</option></select>
         <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content"><input type="hidden" name="utm_term">
         <label class="agree" for="f-agree"><input type="checkbox" id="f-agree" name="agree" value="yes" required aria-describedby="agree-err"><span>Согласен на&nbsp;обработку персональных данных. Подробнее: <a href="consent/" target="_blank" rel="noopener">согласие</a> и&nbsp;<a href="privacy/" target="_blank" rel="noopener">политика обработки персональных данных</a>.</span></label>
         <p class="agree-err" id="agree-err" role="alert" hidden>Чтобы отправить заявку, отметьте согласие на&nbsp;обработку персональных данных.</p>
@@ -368,12 +369,12 @@ ym(115071024, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true,
     <span>© 2026 Актуалити</span>
   </div>
 </footer>
-<script src="assets/app.js?v=13" defer></script>
+<script src="assets/app.js?v=14" defer></script>
 <script src="assets/cursor.js?v=7" defer></script>
 <script src="assets/select.js?v=1" defer></script>
 <script src="assets/lenis.min.js?v=1" defer></script>
 <script src="assets/smooth.js?v=2" defer></script>
-<script src="assets/legal.js?v=1" defer></script>
+<script src="assets/legal.js?v=3" defer></script>
 <script>(function(){var loaded=false;function load(cb){if(loaded){cb&&cb();return;}loaded=true;var s=document.createElement('script');s.src='assets/demo.js';s.onload=function(){cb&&cb();};document.body.appendChild(s);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-demo]');if(!b||window.__demoReady)return;e.preventDefault();e.stopPropagation();load(function(){window.__demoReady=true;b.click();});},true);
 document.addEventListener('pointerover',function(e){if(e.target.closest&&e.target.closest('[data-demo]'))load();},{passive:true});

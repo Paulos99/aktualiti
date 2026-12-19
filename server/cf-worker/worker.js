@@ -11,7 +11,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.xn--80aayahh1cdf.xn--p1ai",
   "https://paulos99.github.io",
 ]);
-const LIMITS = { name: 100, phone: 40, sphere: 150, page: 300,
+const LIMITS = { name: 100, phone: 64, contact: 64, sphere: 150, page: 300,
   utm_source: 200, utm_medium: 200, utm_campaign: 200, utm_content: 200, utm_term: 200 };
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
 const BOT_WORD = /(?<![а-яёa-z])бот(а|у|ом|е|ик)?(?![а-яёa-z])/iu;
@@ -210,7 +210,21 @@ async function parseBody(request) {
   return out;
 }
 
-function validate(data) {
+export function parseContact(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { ok: false, reason: "contact_required" };
+  const tg = s.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, "@").replace(/^(t\.me|telegram\.me)\//i, "@");
+  if (tg.startsWith("@")) {
+    if (/^@[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(tg)) return { ok: true, type: "telegram", value: tg };
+    return { ok: false, reason: "contact_invalid" };
+  }
+  if (/[a-zA-Zа-яА-ЯёЁ@]/.test(s)) return { ok: false, reason: "contact_invalid" };
+  const digits = s.replace(/\D/g, "");
+  if (digits.length >= 10 && digits.length <= 15) return { ok: true, type: "phone", value: s };
+  return { ok: false, reason: "contact_invalid" };
+}
+
+export function validate(data) {
   const errors = [];
   const out = {};
   for (const [k, lim] of Object.entries(LIMITS)) {
@@ -218,10 +232,15 @@ function validate(data) {
     if (v.length > lim) errors.push(k + "_too_long");
     out[k] = v;
   }
-  if (!out.name) errors.push("name_required");
-  const digits = out.phone.replace(/\D/g, "");
-  if (!out.phone) errors.push("phone_required");
-  else if (digits.length < 10 || digits.length > 15) errors.push("phone_invalid");
+  const rawContact = out.contact || out.phone;
+  const parsed = parseContact(rawContact);
+  if (!parsed.ok) {
+    errors.push(parsed.reason);
+  } else {
+    out.contact = parsed.value;
+    out.phone = parsed.value;
+    out.contact_type = parsed.type;
+  }
   if (!truthy(data.agree)) errors.push("agree_required");
   return { out, errors };
 }
@@ -233,7 +252,10 @@ function mskTime(d = new Date()) {
 }
 
 export function buildText(d, page) {
-  const lines = ["Новая заявка с aktuality.ru", "", "Имя: " + d.name, "Телефон: " + d.phone, "Сфера: " + (d.sphere || "не указана")];
+  const contactLine = d.contact_type === "telegram"
+    ? "Telegram: " + d.contact + " (https://t.me/" + d.contact.slice(1) + ")"
+    : "Телефон: " + (d.contact || d.phone);
+  const lines = ["Новая заявка с aktuality.ru", "", "Имя: " + (d.name || "не указано"), contactLine, "Сфера: " + (d.sphere || "не указана")];
   const utm = UTM.filter((k) => d[k]);
   if (utm.length) {
     lines.push("", "UTM:");
@@ -283,7 +305,7 @@ async function sendEmailLead(env, d, text) {
       FromEmailAddress: MAIL_FROM,
       Destination: { ToAddresses: MAIL_TO, CcAddresses: MAIL_CC },
       Content: { Simple: {
-        Subject: { Data: "Новая заявка с aktuality.ru: " + d.name, Charset: "UTF-8" },
+        Subject: { Data: "Новая заявка с aktuality.ru: " + (d.name || d.contact || d.phone), Charset: "UTF-8" },
         Body: { Text: { Data: text, Charset: "UTF-8" } },
       } },
     });

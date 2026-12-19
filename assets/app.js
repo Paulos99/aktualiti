@@ -85,13 +85,30 @@
   var ml=document.createElement('a');ml.href='mailto:smmsfera2026@mail.ru';ml.textContent='smmsfera2026@mail.ru';ml.style.borderBottom='1px solid currentColor';
   fe.appendChild(ml);fe.appendChild(document.createTextNode('.'));
   if(btn)btn.parentNode.insertBefore(fe,btn);
+  function parseContact(raw){
+   var s=String(raw||'').trim();if(!s)return {ok:false};
+   var tg=s.replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'@').replace(/^(t\.me|telegram\.me)\//i,'@');
+   if(tg.charAt(0)==='@'){
+    if(/^@[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(tg))return {ok:true,type:'telegram',value:tg};
+    return {ok:false};
+   }
+   if(/[a-zA-Zа-яА-ЯёЁ@]/.test(s))return {ok:false};
+   var d=s.replace(/\D/g,'');
+   if(d.length>=10&&d.length<=15)return {ok:true,type:'phone',value:s};
+   return {ok:false};
+  }
+  var cer=document.getElementById('contact-err');
+  if(f.elements.phone)f.elements.phone.addEventListener('input',function(){this.classList.remove('bad');this.removeAttribute('aria-invalid');if(cer)cer.hidden=true;});
   var sending=false;
-  f.addEventListener('submit',function(e){e.preventDefault();if(sending)return;var nm=f.elements.name,ph=f.elements.phone;
-   if(!nm.value.trim()){nm.focus();return;}if(ph.value.replace(/\D/g,'').length<10){ph.focus();return;}
+  f.addEventListener('submit',function(e){e.preventDefault();if(sending)return;var ph=f.elements.phone;
+   var ct=parseContact(ph&&ph.value);
+   if(!ct.ok){if(ph){ph.classList.add('bad');ph.setAttribute('aria-invalid','true');ph.focus();}if(cer)cer.hidden=false;return;}
+   if(cer)cer.hidden=true;
    var ag=f.elements.agree,er=document.getElementById('agree-err');
    if(ag&&!ag.checked){ag.classList.add('bad');ag.setAttribute('aria-invalid','true');if(er)er.hidden=false;ag.focus();return;}
-   var data={agree:true};
+   var data={agree:true,contact:ct.value,contact_type:ct.type};
    ['name','phone','sphere','utm_source','utm_medium','utm_campaign','utm_content','utm_term','hp_check_2614'].forEach(function(k){if(f.elements[k])data[k]=String(f.elements[k].value||'').trim();});
+   data.phone=ct.value;
    sending=true;fe.hidden=true;if(btn){btn.disabled=true;btn.textContent='Отправляем…';btn.setAttribute('aria-busy','true');}
    var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort();},20000);
    fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:ctl?ctl.signal:undefined})
