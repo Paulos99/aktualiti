@@ -281,3 +281,11 @@ html.dm-lock,html.dm-lock body{overflow:hidden}
 .k-sl span{padding:10px 18px;border-radius:999px;background:#dfe5d9;color:var(--tx);font-size:16px;font-weight:500}
 .k-sl span.busy{background:transparent;color:#9aa39d;text-decoration:line-through;font-weight:400}
 @media (prefers-reduced-motion:reduce){.dm-site[data-skin] .flash{animation:none}}
+
+/* P2 фикс: вкладка «Цены и услуги» не обрезается на 390px/360px перед кнопкой «Закрыть» */
+@media (max-width:600px){
+ .dm-top{gap:8px;padding:10px 12px}
+ .dm-tabs{gap:6px}
+ .dm-tabs button{font-size:13.5px;min-height:38px;padding:0 10px}
+ .dm-x{font-size:14px;min-height:38px;padding:0 12px}
+}

@@ -71,3 +71,21 @@
 
 /* фон первого экрана до самого правого края: общее правило img{max-width:100%} обрезало картинку фона */
 .hbg img{max-width:none}
+
+/* P0/P1 фиксы: ширина первого экрана на 1366x936, контраст меню «Польза», отступ CTA над cookie-плашкой на мобильных */
+@media (min-width:861px){
+ :root{
+  --sh:min(calc(var(--hh) - var(--sb) - clamp(8px,2svh,20px)),calc(48vw / 1.1473));
+  --aw:calc(var(--sh) * 1.1473);
+ }
+ .stage{height:var(--sh)}
+ .copy{left:calc(var(--aw) - 2vw + clamp(24px,3vw,52px));right:var(--pad);width:auto}
+ h1{font-size:clamp(34px,min(3.5vw,6.4svh),54px);line-height:1.05}
+ .top:not(.scrolled) .nav{background:rgba(28,23,24,.56)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:4px 4px 4px 20px!important;border-radius:999px}
+}
+@media (max-width:860px){
+ .stage{width:min(calc(100vw + 20px),410px);margin-top:4px}
+ .copy h1{padding-top:8px}
+ .copy .sub{margin-top:10px}
+ .copy .cta{margin-top:14px;padding-bottom:88px}
+}

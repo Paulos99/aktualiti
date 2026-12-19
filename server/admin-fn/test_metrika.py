@@ -1,0 +1,83 @@
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, "/workspace/aktualiti/site/server/admin-fn")
+import metrika
+import render
+
+
+class TestMetrikaAndRender(unittest.TestCase):
+    def test_periods_includes_today(self):
+        (c1, c2), (p1, p2), info = metrika._periods(7)
+        self.assertTrue(info["includes_today"])
+        self.assertEqual(c2, info["today"])
+
+    def test_articles_weighted_avg_and_read_rate(self):
+        def fake_get(path, params):
+            dim = params.get("dimensions", "")
+            if dim == "ym:pv:URLPath":
+                return {"data": [
+                    {"dimensions": [{"name": "/blog/post-1/"}], "metrics": [120, 80]},
+                    {"dimensions": [{"name": "/blog/post-1"}], "metrics": [30, 20]},
+                ]}
+            if dim == "ym:s:startURLPath":
+                # 90 visits with dur=100, bounce=10, depth=3.0; 10 visits with dur=20, bounce=90, depth=1.0
+                # Weighted avg: dur=92, bounce=18.0, depth=2.8
+                return {"data": [
+                    {"dimensions": [{"name": "/blog/post-1/"}], "metrics": [90, 100.0, 10.0, 3.0]},
+                    {"dimensions": [{"name": "/blog/post-1"}], "metrics": [10, 20.0, 90.0, 1.0]},
+                ]}
+            if dim == "ym:s:paramsLevel1,ym:s:paramsLevel2":
+                return {"data": [
+                    {"dimensions": [{"name": "blog_read"}, {"name": "post-1"}], "metrics": [50, 45]},
+                ]}
+            if dim == "ym:s:startURLPath,ym:s:lastTrafficSource":
+                return {"data": [
+                    {"dimensions": [{"name": "/blog/post-1/"}, {"name": "Search engine traffic"}], "metrics": [60]},
+                    {"dimensions": [{"name": "/blog/post-1"}, {"name": "Search engine traffic"}], "metrics": [10]},
+                    {"dimensions": [{"name": "/blog/post-1/"}, {"name": "Direct traffic"}], "metrics": [30]},
+                ]}
+            return {"data": []}
+
+        with patch.object(metrika, "_get", side_effect=fake_get):
+            res = metrika.articles(7)
+
+        self.assertTrue(res["period"]["includes_today"])
+        a = res["articles"]["post-1"]
+        self.assertEqual(a["views"], 150)
+        self.assertEqual(a["users"], 100)
+        self.assertEqual(a["entries"], 100)
+        self.assertEqual(a["duration"], 92)
+        self.assertEqual(a["bounce"], 18.0)
+        self.assertEqual(a["depth"], 2.8)
+        self.assertEqual(a["reads"], 50)
+        self.assertEqual(a["read_users"], 45)
+        self.assertEqual(a["read_rate"], 45.0)
+        # Merged sources: Search engine traffic = 70, Direct traffic = 30
+        self.assertEqual(a["sources"], [
+            {"name": "Search engine traffic", "value": 70},
+            {"name": "Direct traffic", "value": 30},
+        ])
+
+    def test_render_includes_legal_and_blog_read_goal(self):
+        art = {
+            "slug": "test-post",
+            "title": "Тестовая статья",
+            "lead": "Лид",
+            "author": {"name": "Павел"},
+            "published_at": 1766000000,
+            "blocks": [{"type": "p", "html": "Текст"}],
+        }
+        html_art = render.render_article(art)
+        html_idx = render.render_index([art])
+        self.assertIn('/assets/legal.css?v=3', html_art)
+        self.assertIn('/assets/legal.js?v=3', html_art)
+        self.assertIn('/assets/legal.css?v=3', html_idx)
+        self.assertIn('/assets/legal.js?v=3', html_idx)
+        # Fallback timer must call reachGoal('blog_read') twice total (IO + setTimeout)
+        self.assertEqual(html_art.count("reachGoal','blog_read'"), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

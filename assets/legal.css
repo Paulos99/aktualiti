@@ -10,8 +10,8 @@
 .ck-ok:hover{background:#ffd9d1}
 .ck-ok:focus-visible{outline-color:#fff}
 @media (max-width:600px){
- .ck{left:12px;right:12px;bottom:12px;width:auto;gap:14px;padding:14px 14px 14px 16px;font-size:14px}
- .ck-ok{padding:11px 16px;font-size:14px}
+ .ck{left:10px;right:10px;bottom:8px;width:auto;gap:10px;padding:10px 10px 10px 14px;border-radius:12px;font-size:12.5px;line-height:1.32}
+ .ck-ok{padding:9px 13px;font-size:13px;border-radius:7px}
 }
 @media (prefers-reduced-motion:reduce){.ck{transition:none}}
 

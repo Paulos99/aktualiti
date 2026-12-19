@@ -118,6 +118,7 @@ def head(title, desc, url, image=None, og_type="website", extra=""):
 <link rel="preload" href="/assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/blog.css?v={CSS_V}">
+<link rel="stylesheet" href="/assets/legal.css?v=3">
 {extra}
 {METRIKA}
 </head>"""
@@ -168,7 +169,7 @@ def render_blocks(blocks):
 
 READ_JS = """<script>(function(){var end=document.getElementById('read-end');if(!end||!('IntersectionObserver' in window))return;var slug=end.getAttribute('data-slug'),t0=Date.now(),done=false;
 new IntersectionObserver(function(es,o){es.forEach(function(x){if(x.isIntersecting&&!done&&Date.now()-t0>15000){done=true;o.disconnect();if(window.ym){ym(115071024,'params',{blog_read:slug});ym(115071024,'reachGoal','blog_read');}}});},{threshold:0}).observe(end);
-setTimeout(function(){var r=end.getBoundingClientRect();if(r.top<innerHeight&&!done&&window.ym){done=true;ym(115071024,'params',{blog_read:slug});}},16000);})();</script>"""
+setTimeout(function(){var r=end.getBoundingClientRect();if(r.top<innerHeight&&!done&&window.ym){done=true;ym(115071024,'params',{blog_read:slug});ym(115071024,'reachGoal','blog_read');}},16000);})();</script>"""
 
 
 def render_article(art, more=(), preview=False):
@@ -243,6 +244,7 @@ def render_article(art, more=(), preview=False):
 </main>
 {FOOTER}
 {"" if preview else READ_JS}
+<script src="/assets/legal.js?v=3" defer></script>
 </body>
 </html>"""
     return body
@@ -286,6 +288,7 @@ def render_index(arts):
 {CTA if arts else ""}
 </main>
 {FOOTER}
+<script src="/assets/legal.js?v=3" defer></script>
 </body>
 </html>"""
 

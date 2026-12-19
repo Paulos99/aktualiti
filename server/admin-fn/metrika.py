@@ -59,7 +59,14 @@ def _periods(days):
     p2 = today - timedelta(days=days)
     p1 = p2 - timedelta(days=days - 1)
     compare = p1 >= start
-    return (c1.isoformat(), today.isoformat()), (p1.isoformat(), p2.isoformat()), {"start": start.isoformat(), "clipped": clipped, "compare": compare}
+    c2 = today.isoformat()
+    return (c1.isoformat(), c2), (p1.isoformat(), p2.isoformat()), {
+        "start": start.isoformat(),
+        "clipped": clipped,
+        "compare": compare,
+        "includes_today": c2 == today.isoformat(),
+        "today": today.isoformat(),
+    }
 
 
 TOTAL_METRICS = ["ym:s:visits", "ym:s:users", "ym:s:pageviews", "ym:s:bounceRate", "ym:s:avgVisitDurationSeconds"] + \
@@ -113,10 +120,15 @@ def _slug(path):
 def articles(days):
     (c1, c2), _, info = _periods(days)
     out = {}
+    weights = {}
+    src_map = {}
 
     def row(slug):
-        return out.setdefault(slug, {"views": 0, "users": 0, "entries": 0, "duration": 0, "bounce": 0,
-                                     "depth": 0, "reads": 0, "sources": []})
+        return out.setdefault(slug, {
+            "views": 0, "users": 0, "entries": 0, "duration": 0, "bounce": 0,
+            "depth": 0, "reads": 0, "read_users": 0, "read_rate": None, "sources": [],
+        })
+
     r = _get("data", {"dimensions": "ym:pv:URLPath", "metrics": "ym:pv:pageviews,ym:pv:users",
                       "filters": "ym:pv:URLPath=@'/blog/'", "date1": c1, "date2": c2, "limit": 500})
     for x in r.get("data", []):
@@ -125,6 +137,7 @@ def articles(days):
             o = row(s)
             o["views"] += x["metrics"][0]
             o["users"] += x["metrics"][1]
+
     r = _get("data", {"dimensions": "ym:s:startURLPath",
                       "metrics": "ym:s:visits,ym:s:avgVisitDurationSeconds,ym:s:bounceRate,ym:s:pageDepth",
                       "filters": "ym:s:startURLPath=@'/blog/'", "date1": c1, "date2": c2, "limit": 500})
@@ -132,23 +145,55 @@ def articles(days):
         s = _slug(x["dimensions"][0].get("name"))
         if s:
             o = row(s)
-            o["entries"] += x["metrics"][0]
-            o["duration"], o["bounce"], o["depth"] = round(x["metrics"][1]), round(x["metrics"][2], 1), round(x["metrics"][3], 2)
+            v = x["metrics"][0] or 0
+            o["entries"] += v
+            w = weights.setdefault(s, [0.0, 0.0, 0.0, 0.0])
+            w[0] += v
+            w[1] += v * (x["metrics"][1] or 0)
+            w[2] += v * (x["metrics"][2] or 0)
+            w[3] += v * (x["metrics"][3] or 0)
+
+    for s, (tw, dw, bw, pw) in weights.items():
+        if tw > 0:
+            o = out[s]
+            o["duration"] = round(dw / tw)
+            o["bounce"] = round(bw / tw, 1)
+            o["depth"] = round(pw / tw, 2)
+
     try:
-        r = _get("data", {"dimensions": "ym:s:paramsLevel1,ym:s:paramsLevel2", "metrics": "ym:s:visits",
+        r = _get("data", {"dimensions": "ym:s:paramsLevel1,ym:s:paramsLevel2", "metrics": "ym:s:visits,ym:s:users",
                           "filters": "ym:s:paramsLevel1=='blog_read'", "date1": c1, "date2": c2, "limit": 500})
         for x in r.get("data", []):
             s = x["dimensions"][1].get("name")
             if s:
-                row(s)["reads"] += x["metrics"][0]
+                o = row(s)
+                o["reads"] += x["metrics"][0]
+                if len(x["metrics"]) > 1:
+                    o["read_users"] += x["metrics"][1]
     except RuntimeError:
         pass
+
     r = _get("data", {"dimensions": "ym:s:startURLPath,ym:s:lastTrafficSource", "metrics": "ym:s:visits",
                       "filters": "ym:s:startURLPath=@'/blog/'", "date1": c1, "date2": c2, "limit": 500})
     for x in r.get("data", []):
         s = _slug(x["dimensions"][0].get("name"))
         if s:
-            row(s)["sources"].append({"name": x["dimensions"][1].get("name") or "Не определено", "value": x["metrics"][0]})
-    for o in out.values():
-        o["sources"].sort(key=lambda z: -z["value"])
+            row(s)
+            nm = x["dimensions"][1].get("name") or "Не определено"
+            sm = src_map.setdefault(s, {})
+            sm[nm] = sm.get(nm, 0) + x["metrics"][0]
+
+    for s, o in out.items():
+        sm = src_map.get(s, {})
+        o["sources"] = sorted([{"name": k, "value": v} for k, v in sm.items()], key=lambda z: -z["value"])
+        # Сопоставимые сущности: уникальные дочитавшие / уникальные читатели (или визиты / входы)
+        if o["users"] > 0 and o["read_users"] > 0:
+            o["read_rate"] = round(min(100.0, o["read_users"] / o["users"] * 100.0), 1)
+        elif o["entries"] > 0:
+            o["read_rate"] = round(min(100.0, o["reads"] / o["entries"] * 100.0), 1)
+        elif o["users"] > 0:
+            o["read_rate"] = round(min(100.0, o["reads"] / o["users"] * 100.0), 1)
+        else:
+            o["read_rate"] = None
+
     return {"period": dict({"from": c1, "to": c2, "days": days}, **info), "articles": out}

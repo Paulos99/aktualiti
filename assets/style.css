@@ -395,3 +395,14 @@ header.top{gap:0!important}
 @media (max-width:420px){.top .logo .lt{margin-left:9px}}
 @media (max-width:430px){.top .nav a[href="#contacts"]{display:none!important}}
 @media (prefers-reduced-motion:reduce){.top *,.top{transition:none!important;animation:none!important}}
+
+/* P0/P1 фиксы: мобильная шапка 390px и необязательные поля формы */
+form .opt{font-weight:400;opacity:.62;font-size:.9em}
+@media (max-width:600px){
+ .top .blog-link{display:none!important}
+ .top{gap:12px!important}
+ .top .logo{font-size:15px}
+ .top .logo svg{width:30px;height:26px}
+ .top .logo .lt{margin-left:8px}
+ .top .nav a.nav-cta{padding:8px 13px;font-size:13px;white-space:nowrap}
+}

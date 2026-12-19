@@ -26,37 +26,52 @@ function setTok(t){try{if(t){localStorage.setItem("akt_s",t);localStorage.setIte
 try{if(localStorage.getItem("akt_s"))localStorage.setItem("akt_own","1");}catch(e){}
 function hdrs(body){var h={"X-Akt":"1"};if(body!==undefined)h["Content-Type"]="application/json";var t=getTok();if(t&&location.hostname!=="localhost")h["Authorization"]="Bearer "+t;return h;}
 var NET_ERR="Нет связи с сервером. Проверьте интернет.";
-var RETRY_DELAYS=[1000,2000], REQ_TIMEOUT=15000;
+var TIMEOUT_ERR="Сервер долго не отвечает. Подождите немного и попробуйте ещё раз.";
+var OFFLINE_ERR="Похоже, пропал интернет. Проверьте подключение и попробуйте ещё раз.";
+var BIG_ERR="Запрос слишком большой: в нём тяжёлые картинки или очень длинный текст. Уменьшите картинки или разделите статью.";
+var RETRY_DELAYS=[1000,2000], REQ_TIMEOUT=15000, UPLOAD_TIMEOUT=90000;
+// шлюз Yandex отклоняет тело больше 3 670 016 байт ответом без CORS, и браузер видит это как обрыв связи; держим запас
+var MAX_BODY=3000000;
 function wait(ms){return new Promise(function(res){setTimeout(res,ms);});}
-function NetErr(){var e=new Error(NET_ERR);e.net=true;return e;}
+function byteLen(s){return typeof Blob!=="undefined"?new Blob([s]).size:unescape(encodeURIComponent(s)).length;}
+function mb(n){return (n/1048576).toFixed(1).replace(".",",");}
+function NetErr(timed){var e=new Error(timed?TIMEOUT_ERR:(navigator.onLine===false?OFFLINE_ERR:NET_ERR));e.net=true;e.timed=!!timed;return e;}
+function SizeErr(n){var e=new Error(n?"Запрос слишком большой: "+mb(n)+" МБ при допустимых "+mb(MAX_BODY)+" МБ. Уменьшите картинки или разделите статью.":BIG_ERR);e.big=true;e.status=413;return e;}
+var LONG_RE=/^\/(images|import|preview)(\/|$)|^\/social\/(upload|check)|^\/articles\/[a-f0-9]{12}(\/publish|\/social\/(tg|vk))?$|^\/social\/posts\/[a-f0-9]{12}\/publish$/;
+function isLong(method,path){return method!=="GET"&&LONG_RE.test(path);}
+// повтор безопасен, только если он не создаст вторую статью, файл или публикацию: чтение, запись статьи или материала по его id, проверка и предпросмотр
+function canRetry(method,path){return method==="GET"||method==="HEAD"||(method==="PUT"&&/^\/(articles|social\/posts)\/[a-f0-9]{12}$/.test(path))||(method==="POST"&&(path==="/import/check"||path==="/preview"));}
 // fetch с таймаутом на весь запрос (включая чтение тела); сетевой сбой или таймаут -> ошибка с net=true
-function fetchJson(url,opt){
+function fetchJson(url,opt,timeout){
   var c=typeof AbortController!=="undefined"?new AbortController():null;
   if(c)opt.signal=c.signal;
-  var timed=false,timer=setTimeout(function(){timed=true;if(c)c.abort();},REQ_TIMEOUT);
+  var timed=false,timer=setTimeout(function(){timed=true;if(c)c.abort();},timeout||REQ_TIMEOUT);
   return fetch(url,opt).then(function(r){
     return r.text().then(function(txt){clearTimeout(timer);var d={};try{d=JSON.parse(txt);}catch(e){}if(!d||typeof d!=="object")d={};return {r:r,d:d};},
-      function(){clearTimeout(timer);throw NetErr();});
-  },function(){clearTimeout(timer);throw NetErr();});
+      function(){clearTimeout(timer);throw NetErr(timed);});
+  },function(){clearTimeout(timer);throw NetErr(timed);});
 }
 function api(method, path, body, attempt){
   attempt=attempt||0;
-  var safe=method==="GET"||method==="HEAD";
+  var safe=canRetry(method,path);
   function again(err){
     if(safe&&attempt<RETRY_DELAYS.length)return wait(RETRY_DELAYS[attempt]).then(function(){return api(method,path,body,attempt+1);});
     throw err;
   }
-  var opt={method:method,credentials:"include",headers:hdrs(body),body:body!==undefined?JSON.stringify(body):undefined};
-  return fetchJson(API+path,opt).then(function(x){
+  var raw=body!==undefined?JSON.stringify(body):undefined;
+  if(raw!==undefined&&byteLen(raw)>MAX_BODY)return Promise.reject(SizeErr(byteLen(raw)));
+  var opt={method:method,credentials:"include",headers:hdrs(body),body:raw};
+  return fetchJson(API+path,opt,isLong(method,path)?UPLOAD_TIMEOUT:REQ_TIMEOUT).then(function(x){
     var r=x.r,d=x.d;
     if(r.status===401&&path!=="/auth/login"){ME=null;setTok("");go("#/login");throw new Error("Нужно войти");}
+    if(r.status===413)throw SizeErr();
     if(r.status>=502&&r.status<=504&&safe){var g=new Error("Сервер не ответил, попробуйте ещё раз");g.status=r.status;return again(g);}
     if(!r.ok){var e=new Error(d.error||"Сервер не ответил, попробуйте ещё раз");e.code=d.code;e.status=r.status;e.errors=d.errors;throw e;}
     return d;
   },function(e){if(e&&e.net)return again(e);throw e;});
 }
 var toastT;
-function toast(msg,bad){var o=$(".toast");if(o)o.remove();var t=el('<div class="toast'+(bad?" bad":"")+'" role="status"></div>');t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(function(){t.remove();},bad?5000:2600);}
+function toast(msg,bad){var o=$(".toast");if(o)o.remove();var t=el('<div class="toast'+(bad?" bad":"")+'" role="status"></div>');t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(function(){t.remove();},bad?(msg&&msg.length>70?9000:5000):2600);}
 function confirmBox(title,text,okText){return new Promise(function(res){
   var s=el('<div class="shade center"><div class="dialog" role="dialog" aria-modal="true"><h3>'+nb(title)+'</h3><p>'+nb(text)+'</p><div class="acts"><button class="btn" data-no>Отмена</button><button class="btn primary" data-yes>'+h(okText)+'</button></div></div></div>');
   document.body.appendChild(s);$("[data-yes]",s).focus();
@@ -82,6 +97,9 @@ function route(){
   if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})\/edit/)))return AKT.briefBuilder(m[1]);
   if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})/)))return viewBrief(m[1]);
   if(hs.indexOf("#/briefs")===0)return viewBriefs();
+  if(hs.indexOf("#/users")===0)return viewUsers();
+  if((m=hs.match(/^#\/autopost\/([a-f0-9]{12})/)))return AKTAutopost.edit(m[1]);
+  if(hs.indexOf("#/autopost")===0)return AKTAutopost.list();
   return viewList();
 }
 window.addEventListener("hashchange",route);
@@ -114,9 +132,34 @@ function viewSetup(token){
   }).catch(function(e){authShell('<div><h2>Ссылка не&nbsp;работает</h2><p class="lead">'+h(e.message||"Попробуйте позже")+'</p><a class="btn dark" href="#/login">Ко входу</a></div>');});
 }
 
+/* ---------- пользователи и ссылка для смены пароля ---------- */
+function viewUsers(){
+  document.title="Пользователи — кабинет Актуалити";
+  var pg=shell("us");
+  pg.innerHTML='<div class="ph"><div><h1>Пользователи</h1><p>Если кто-то забыл пароль, нажмите «Получить ссылку» рядом с&nbsp;его именем. Кабинет выдаст одноразовую ссылку, отправьте её этому человеку, и&nbsp;он задаст новый пароль.</p></div></div><div id="us"><p class="load">Загружаем…</p></div>';
+  api("GET","/users").then(function(d){
+    var box=$("#us");if(!box)return;
+    if(!d.users.length){box.innerHTML='<div class="note">Других пользователей в&nbsp;кабинете пока нет.</div>';return;}
+    box.innerHTML='<div class="us-list">'+d.users.map(function(u){
+      return '<div class="us-row" data-login="'+h(u.login)+'"><div class="us-head"><div class="us-who"><span class="us-av" aria-hidden="true">'+h((u.name||u.login).slice(0,1).toUpperCase())+'</span><div><h3>'+h(u.name)+'</h3><span class="us-lg">логин '+h(u.login)+'</span></div></div><button class="btn" type="button" data-link="'+h(u.login)+'">Получить ссылку</button></div><div class="us-out" hidden></div></div>';
+    }).join("")+'</div>';
+    box.onclick=function(e){
+      var b=e.target.closest("[data-link]");if(!b)return;
+      var row=b.closest(".us-row"),out=$(".us-out",row);b.disabled=true;
+      api("POST","/users/"+encodeURIComponent(b.dataset.link)+"/setup-link",{}).then(function(r){
+        out.hidden=false;
+        out.innerHTML='<p class="us-for">Ссылка для пользователя '+h(r.name)+'. Отправьте её лично, действует до&nbsp;'+dt(r.expires)+' и&nbsp;сработает один раз.</p><div class="secret"><code></code><button class="btn dark" type="button">Скопировать</button></div>';
+        $("code",out).textContent=r.url;
+        $(".secret .btn",out).onclick=function(){copy(r.url,this);};
+        b.textContent="Выдать новую";b.disabled=false;
+      }).catch(function(e){b.disabled=false;toast(e.message,true);});
+    };
+  }).catch(function(e){var box=$("#us");if(box)box.innerHTML='<div class="note">'+h(e.message)+'</div>';});
+}
+
 /* ---------- каркас ---------- */
 function shell(tab){
-  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a><a href="#/briefs"'+(tab==="br"?' class="on"':'')+'>Брифы<span class="tdot" id="brdot" hidden></span></a></nav><div class="who"><span class="nm"><b>'+h(ME.name)+'</b></span><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
+  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a><a href="#/briefs"'+(tab==="br"?' class="on"':'')+'>Брифы<span class="tdot" id="brdot" hidden></span></a><a href="#/autopost"'+(tab==="ap"?' class="on"':'')+'>Автопостинг</a></nav><div class="who"><a class="us" href="#/users" title="Пользователи и&nbsp;ссылки для смены пароля"><span class="nm"><b>'+h(ME.name)+'</b><small>Пользователи</small></span><span class="us-m" aria-hidden="true">'+h((ME.name||"?").slice(0,1))+'</span></a><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
   briefsDot();
   var on=$(".tabs a.on");if(on&&on.parentNode.scrollWidth>on.parentNode.clientWidth)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-60;
   $("#out").onclick=function(){api("POST","/auth/logout",{}).catch(function(){}).then(function(){setTok("");ME=null;go("#/login");});};
@@ -139,20 +182,78 @@ function viewList(){
     function draw(){$$("button",seg).forEach(function(b){b.classList.toggle("on",b.dataset.f===listFilter);});
       list.innerHTML=arts.filter(function(a){return listFilter==="all"||a.status===listFilter;}).map(function(a){
         var th=a.cover?' style="background-image:url('+h(a.cover.sm||a.cover.src)+')"':"";
-        return '<a class="row" href="#/edit/'+a.id+'"><div class="th"'+th+'></div><div><h3>'+nb(a.title||"Без заголовка")+'</h3><div class="meta"><span>'+h(a.author&&a.author.name)+'</span><span>'+(a.status==="published"?"Опубликована "+date(a.published_at):"Изменена "+date(a.updated)+" в "+time(a.updated))+'</span>'+(a.reading_min?'<span>'+a.reading_min+' мин чтения</span>':'')+viaTag(a)+'</div></div><span class="st '+(a.status==="published"?"pub":"draft")+'">'+(a.status==="published"?"На сайте":"Черновик")+'</span></a>';}).join("")||'<p class="load">Пусто</p>';}
-    seg.onclick=function(e){if(e.target.dataset.f){listFilter=e.target.dataset.f;draw();}};draw();
+        var row='<a class="row" href="#/edit/'+a.id+'"><div class="th"'+th+'></div><div><h3>'+nb(a.title||"Без заголовка")+'</h3><div class="meta"><span>'+h(a.author&&a.author.name)+'</span><span>'+(a.status==="published"?"Опубликована "+date(a.published_at):"Изменена "+date(a.updated)+" в "+time(a.updated))+'</span>'+(a.reading_min?'<span>'+a.reading_min+' мин чтения</span>':'')+viaTag(a)+'</div></div><span class="st '+(a.status==="published"?"pub":"draft")+'">'+(a.status==="published"?"На сайте":"Черновик")+'</span></a>';
+        return '<div class="draft">'+row+(a.status==="published"?pubActs(a):draftActs(a))+'</div>';}).join("")||'<p class="load">Пусто</p>';}
+    seg.onclick=function(e){if(e.target.dataset.f){listFilter=e.target.dataset.f;draw();}};
+    list.onclick=function(e){var b=e.target.closest("[data-pub]");if(b)draftAction(b,arts,draw);};
+    draw();
   }).catch(function(e){toast(e.message,true);});
+}
+/* кнопки у черновика: «Сайт», «ВК» и «ТГ», каждая делает только своё */
+function netBtn(a,n,label){var s=(a.social||{})[n];if(s&&s.queued)return '<button class="btn queued" type="button" data-pub="'+n+'" data-id="'+h(a.id)+'" title="В очереди на отправку с '+date(s.at)+'">'+label+' ⏳</button>';if(s&&s.error)return '<button class="btn err" type="button" data-pub="'+n+'" data-id="'+h(a.id)+'" title="Ошибка: '+h(s.error)+'. Нажмите, чтобы попробовать снова">'+label+' !</button>';return '<button class="btn'+(s?" done":"")+'" type="button" data-pub="'+n+'" data-id="'+h(a.id)+'"'+(s?' title="Уже отправлена '+date(s.at)+'"':"")+'>'+label+(s?" ✓":"")+'</button>';}
+var VK_ENABLED=false;
+function draftActs(a){
+  return '<div class="draft-acts"><span class="draft-acts-l">Опубликовать:</span><button class="btn site" type="button" data-pub="site" data-id="'+h(a.id)+'">Сайт</button>'+(VK_ENABLED?netBtn(a,"vk","ВК"):"")+netBtn(a,"tg","ТГ")+'</div>';
+}
+/* у статьи, которая уже на сайте, только соцсети */
+function pubActs(a){
+  return '<div class="draft-acts"><span class="draft-acts-l">Отправить:</span>'+(VK_ENABLED?netBtn(a,"vk","ВК"):"")+netBtn(a,"tg","ТГ")+'</div>';
+}
+function draftAction(b,arts,draw){
+  var id=b.dataset.id,k=b.dataset.pub,a=arts.filter(function(x){return x.id===id;})[0];if(!a)return;
+  var box=b.parentNode;$$("button",box).forEach(function(x){x.disabled=true;});
+  function done(){$$("button",box).forEach(function(x){x.disabled=false;});}
+  if(k==="site"){
+    api("POST","/articles/"+id+"/publish",{}).then(function(r){
+      a.status="published";a.published_at=r.published_at;a.slug=r.slug;draw();
+      toast("Статья на сайте: aktuality.ru/blog/"+r.slug+"/");
+    }).catch(function(e){done();toast(e.message,true);});
+    return;
+  }
+  function send(resend){
+    api("POST","/articles/"+id+"/social/"+k,resend?{resend:true}:{}).then(function(r){
+      if(r.ok&&!r.skipped){a.social=a.social||{};a.social[k]={at:Math.floor(Date.now()/1000),queued:!!r.queued};draw();}else done();
+      toast(r.message,!r.ok);
+    }).catch(function(e){done();toast(e.message,true);});
+  }
+  var st=(a.social||{})[k];
+  if(k==="tg"&&st&&!st.queued&&!st.error){
+    // статья уже уходила в Telegram: спрашиваем, прежде чем ставить её в очередь ещё раз
+    confirmBox("Отправить статью в Telegram ещё раз?","Эта статья уже была в Telegram. Если поста в канале больше нет, её можно выложить снова: она выйдет новым постом.","Отправить ещё раз").then(function(yes){
+      if(yes)send(true);else done();
+    });
+    return;
+  }
+  send(false);
 }
 function viaTag(a){return a.via==="agent"?'<span class="via">через агента</span>':a.via==="json"?'<span class="via">из JSON</span>':"";}
 function newArticle(){api("POST","/articles",{}).then(function(a){go("#/edit/"+a.id);}).catch(function(e){toast(e.message,true);});}
 
 /* ---------- картинки ---------- */
 function pickImage(){return new Promise(function(res){var i=document.createElement("input");i.type="file";i.accept="image/jpeg,image/png,image/webp,image/heic";i.onchange=function(){res(i.files[0]||null);};i.click();});}
+function drawJpeg(img,w,hh,q){var c=document.createElement("canvas");c.width=w;c.height=hh;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,hh);x.drawImage(img,0,0,w,hh);return c.toDataURL("image/jpeg",q);}
+// уменьшает картинку до ширины max; если data URL всё равно не влезает в IMG_LIMIT, снижает качество и размер
+var IMG_LIMIT=2600000;
+function fitJpeg(img,max){
+  var w=img.naturalWidth||img.width,hh=img.naturalHeight||img.height;if(w>max){hh=Math.round(hh*max/w);w=max;}
+  var out=drawJpeg(img,w,hh,0.9),q=0.9;
+  while(out.length>IMG_LIMIT&&(q>0.6||w>1000)){
+    if(q>0.6)q=Math.round((q-0.1)*10)/10;else{w=Math.round(w*0.8);hh=Math.round(hh*0.8);}
+    out=drawJpeg(img,w,hh,q);
+  }
+  return out;
+}
 function shrink(file){return new Promise(function(res,rej){
   var url=URL.createObjectURL(file);var img=new Image();
-  img.onload=function(){var max=2000,w=img.naturalWidth,hh=img.naturalHeight;if(w>max){hh=Math.round(hh*max/w);w=max;}
-    var c=document.createElement("canvas");c.width=w;c.height=hh;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,hh);x.drawImage(img,0,0,w,hh);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",0.9));};
-  img.onerror=function(){rej(new Error("Не получилось открыть картинку. Подойдут JPG, PNG или WebP."));};img.src=url;});}
+  img.onload=function(){try{res(fitJpeg(img,2000));}catch(e){rej(new Error("Не получилось открыть картинку. Подойдут JPG, PNG или WebP."));}URL.revokeObjectURL(url);};
+  img.onerror=function(){URL.revokeObjectURL(url);rej(new Error("Не получилось открыть картинку. Подойдут JPG, PNG или WebP."));};img.src=url;});}
+// встроенная в JSON картинка (data: или голый base64): пережимаем в браузере, как выбранный файл; если браузер её не открыл, отдаём как есть
+function shrinkData(data){
+  var src=data.indexOf("data:")===0?data:"data:image/jpeg;base64,"+data;
+  return new Promise(function(res){var img=new Image();
+    img.onload=function(){try{res(fitJpeg(img,2000));}catch(e){res(src);}};
+    img.onerror=function(){res(null);};img.src=src;});
+}
 function uploadImage(kind){return pickImage().then(function(f){if(!f)return null;toast("Загружаем фото…");return shrink(f).then(function(data){return api("POST","/images",{data:data,kind:kind});}).then(function(r){var t=$(".toast");if(t)t.remove();return r;});});}
 
 /* ---------- редактор ---------- */
@@ -306,6 +407,7 @@ function editor(A){
   if(!A.title)tt.focus();
 }
 
+
 /* ---------- общие помощники ---------- */
 function openPreview(html){
   var p=el('<div class="pv"><div class="pv-bar"><div class="seg"><button class="on" data-w="pc">Компьютер</button><button data-w="ph">Телефон</button></div><button class="btn" data-x>Закрыть</button></div><iframe title="Предпросмотр"></iframe></div>');
@@ -319,10 +421,9 @@ function copy(text,btn){var done=function(){var o=btn.textContent;btn.textConten
   else{var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();try{document.execCommand("copy");done();}catch(e){}t.remove();}}
 
 /* ---------- статья из JSON ---------- */
-var BIG=2500000;
 function importJson(){
   var s=el('<div class="shade"><aside class="drawer wide" role="dialog" aria-label="Статья из JSON"><button class="btn quiet close" data-x>Закрыть</button><h2>Статья из&nbsp;JSON</h2>'+
-    '<p class="hint">Загрузите файл .json от&nbsp;агента или вставьте его текст. Статья сохранится черновиком, на&nbsp;сайт она попадёт после кнопки «Опубликовать». Формат описан в&nbsp;<a href="/admin/skill.md" download="aktuality-blog-skill.md">навыке для агента</a>.</p>'+
+    '<p class="hint">Загрузите файл .json от&nbsp;агента или вставьте его текст. Статья сохранится черновиком, на&nbsp;сайт она попадёт после кнопки «Опубликовать». Формат описан в&nbsp;<a href="/admin/skill.md" download="aktuality-agent-skill.md">навыке для агента</a>.</p>'+
     '<label class="drop" id="drop"><input type="file" accept=".json,application/json" hidden><b>Выбрать файл</b><span>или перетащите его сюда</span></label>'+
     '<label class="field"><span>Текст JSON</span><textarea class="inp mono" id="js" rows="7" spellcheck="false" placeholder="{ &quot;format&quot;: &quot;aktuality-article/1&quot;, … }"></textarea></label>'+
     '<button class="btn dark" id="chk">Проверить</button><div id="res" aria-live="polite"></div></aside></div>');
@@ -340,12 +441,24 @@ function importJson(){
   ta.addEventListener("input",function(){doc=null;res.innerHTML="";});
   $("#chk",s).onclick=check;
   function issues(list,cls,title){if(!list||!list.length)return "";return '<div class="iss '+cls+'"><h3>'+title+'</h3><ul>'+list.map(function(x){return '<li><code>'+h(x.path)+'</code> '+nb(x.message)+'</li>';}).join("")+'</ul></div>';}
+  // встроенные картинки отправляем по одной, заранее уменьшенными: так ни один запрос не упирается в лимит шлюза
+  function embedded(d){
+    var imgs=[];if(d&&d.cover&&typeof d.cover==="object"&&typeof d.cover.data==="string"&&d.cover.data)imgs.push({o:d.cover,k:"cover",p:"cover"});
+    (d&&Array.isArray(d.body)?d.body:[]).forEach(function(b,i){if(b&&typeof b==="object"&&b.type==="image"&&typeof b.data==="string"&&b.data)imgs.push({o:b,k:"body",p:"body["+i+"]"});});
+    return imgs;
+  }
   function bigImages(d){
-    var imgs=[];if(d&&d.cover&&d.cover.data)imgs.push({o:d.cover,k:"cover"});(d&&Array.isArray(d.body)?d.body:[]).forEach(function(b){if(b&&b.type==="image"&&b.data)imgs.push({o:b,k:"body"});});
-    if(JSON.stringify(d).length<BIG||!imgs.length)return Promise.resolve();
+    var imgs=embedded(d);
+    if(!imgs.length)return Promise.resolve();
     res.innerHTML='<p class="load" style="padding:20px 0">Загружаем картинки из&nbsp;файла: 0 из&nbsp;'+imgs.length+'…</p>';
-    return imgs.reduce(function(p,x,i){return p.then(function(){var data=x.o.data.indexOf("data:")===0?x.o.data:"data:image/jpeg;base64,"+x.o.data;
-      return api("POST","/images",{data:data,kind:x.k}).then(function(r){delete x.o.data;x.o.url=r.src;res.innerHTML='<p class="load" style="padding:20px 0">Загружаем картинки из&nbsp;файла: '+(i+1)+' из&nbsp;'+imgs.length+'…</p>';});});},Promise.resolve());
+    return imgs.reduce(function(p,x,i){return p.then(function(){
+      return shrinkData(x.o.data).then(function(data){
+        if(data===null){var e=new Error("Картинка не открывается. Подойдут JPG, PNG или WebP.");e.path=x.p;throw e;}
+        if(byteLen(JSON.stringify({data:data,kind:x.k}))>MAX_BODY){var e2=new Error("Картинка слишком большая даже после сжатия. Уменьшите её и вставьте в файл снова.");e2.path=x.p;throw e2;}
+        return api("POST","/images",{data:data,kind:x.k});
+      }).then(function(r){delete x.o.data;x.o.url=r.src;res.innerHTML='<p class="load" style="padding:20px 0">Загружаем картинки из&nbsp;файла: '+(i+1)+' из&nbsp;'+imgs.length+'…</p>';},
+        function(e){if(!e.path)e.path=x.p+".data";throw e;});
+    });},Promise.resolve());
   }
   function check(){
     var txt=ta.value.trim();if(!txt){res.innerHTML=issues([{path:"файл",message:"пусто: выберите файл или вставьте текст"}],"bad","Нечего проверять");return;}
@@ -360,7 +473,7 @@ function importJson(){
       $("#mk",s).onclick=function(){var m=this;m.disabled=true;m.textContent="Сохраняем картинки и текст…";
         api("POST","/import",{article:doc}).then(function(x){close();toast("Черновик создан");go("#/edit/"+x.article.id);})
         .catch(function(e){m.disabled=false;m.textContent="Создать черновик";if(e.errors)res.insertAdjacentHTML("afterbegin",issues(e.errors,"bad","Не получилось сохранить"));else toast(e.message,true);});};
-    }).catch(function(e){b.disabled=false;res.innerHTML=issues([{path:"сервер",message:e.message}],"bad","Не получилось проверить");});
+    }).catch(function(e){b.disabled=false;res.innerHTML=issues([{path:e.path||(e.big?"файл":"сервер"),message:e.message}],"bad","Не получилось проверить");});
   }
 }
 
@@ -386,7 +499,7 @@ function drawAgent(d,secret){
   else if(t.active)tokHtml='<p class="tk">Токен выдан '+date(t.created)+', заканчивается на&nbsp;<code>…'+h(t.hint)+'</code>. '+(t.last_used?"Агент заходил "+date(t.last_used)+" в "+time(t.last_used)+".":"Агент ещё не&nbsp;подключался.")+' Потеряли токен? Выпустите новый, старый перестанет работать.</p><div class="acts-row"><button class="btn" id="renew">Выпустить новый</button><button class="btn danger" id="revoke">Отозвать</button></div>';
   else tokHtml='<p class="tk">Токен нужен, чтобы агент подключился к&nbsp;блогу от&nbsp;вашего имени.</p><button class="btn primary" id="mktok">Создать токен</button>';
   box.innerHTML=
-    '<section class="ag"><span class="ag-n">1</span><div><h2>Скачайте навык для агента</h2><p>В&nbsp;файле skill.md правила статей, SEO, картинки, формат JSON и&nbsp;инструкция, как агенту подключиться к&nbsp;кабинету: для Codex, Cursor, Claude и&nbsp;других.</p><div class="acts-row"><a class="btn dark" href="/admin/skill.md" download="aktuality-blog-skill.md">Скачать skill.md</a></div></div></section>'+
+    '<section class="ag"><span class="ag-n">1</span><div><h2>Скачайте навык для агента</h2><p>В&nbsp;файле skill.md правила статей, SEO, картинки, формат JSON и&nbsp;инструкция, как агенту подключиться к&nbsp;кабинету: для Codex, Cursor, Claude и&nbsp;других.</p><div class="acts-row"><a class="btn dark" href="/admin/skill.md" download="aktuality-agent-skill.md">Скачать skill.md</a></div></div></section>'+
     '<section class="ag"><span class="ag-n">2</span><div><h2>Создайте токен и&nbsp;отдайте агенту вместе с&nbsp;файлом</h2>'+tokHtml+'<p class="hint">Напишите агенту, например в&nbsp;Codex: «Установи навык из&nbsp;skill.md и&nbsp;подключись к&nbsp;кабинету, вот мой токен». Дальше он всё сделает сам: если нужно что-то нажать или перезапустить, подскажет. Статьи он сохраняет черновиками и&nbsp;присылает ссылку, публикуете вы.</p></div></section>'+
     '<details class="ag-more"><summary>Для ручной настройки</summary><div class="ag-more-in"><p>Адрес сервера блога:</p><div class="secret"><code>'+h(url)+'</code><button class="btn" id="cpu">Скопировать</button></div>'+
       '<div class="seg cl" id="cl">'+CLIENTS.map(function(c){return '<button data-c="'+c[0]+'"'+(c[0]===agentClient?' class="on"':'')+'>'+c[1]+'</button>';}).join("")+'</div><p class="file" id="sf"></p><div class="snip-code"><pre id="sc"></pre><button class="btn" id="cpc">Скопировать</button></div>'+
@@ -424,7 +537,7 @@ function viewAnalytics(){
   $$("#seg button").forEach(function(b){b.classList.toggle("on",+b.dataset.d===period);});
   $("#seg").onclick=function(e){if(e.target.dataset.d){period=+e.target.dataset.d;viewAnalytics();}};
   api("GET","/analytics/site?days="+period).then(function(d){var c=d.current,p=d.previous;COMPARE=d.period.compare!==false;
-    $("#per").innerHTML="Яндекс Метрика, "+fmtD(d.period.from)+" — "+fmtD(d.period.to);
+    $("#per").innerHTML="Яндекс Метрика, "+fmtD(d.period.from)+" — "+fmtD(d.period.to)+(d.period.includes_today?" · сегодня неполный день":"");
     if(!c.visits){$("#site").innerHTML='<div class="note">За эти дни визитов нет. Как только на&nbsp;сайт начнут заходить, цифры появятся здесь.</div>';return;}
     $("#site").innerHTML='<div class="kpis"><div class="kpi"><div class="l">Визиты</div><div class="v">'+num(c.visits)+'</div><div class="d">'+delta(c.visits,p.visits)+'</div></div>'+
       '<div class="kpi"><div class="l">Посетители</div><div class="v">'+num(c.users)+'</div><div class="d">'+delta(c.users,p.users)+'</div></div>'+
@@ -438,7 +551,7 @@ function viewAnalytics(){
   api("GET","/analytics/articles?days="+period).then(function(d){var box=$("#arts");
     if(!d.articles.length){box.innerHTML='<div class="note">Опубликованных статей пока нет. После публикации здесь появятся просмотры, время чтения и&nbsp;источники по&nbsp;каждой статье.</div>';return;}
     box.innerHTML='<div class="tbl"><table class="at"><thead><tr><th>Статья</th><th>Просмотры</th><th>Читатели</th><th>Дочитали</th><th>Время визита</th><th>Откуда пришли</th></tr></thead><tbody>'+d.articles.map(function(a){var s=d.stats[a.slug]||{views:0,users:0,reads:0,duration:0,sources:[]};
-      var rd=s.views?Math.min(100,Math.round(s.reads/s.views*100))+"%":"—";
+      var rd=s.read_rate!=null?Math.round(s.read_rate)+"%":(s.entries?Math.min(100,Math.round(s.reads/s.entries*100))+"%":(s.users?Math.min(100,Math.round((s.read_users||s.reads)/s.users*100))+"%":"—"));
       var src=s.sources.slice(0,2).map(function(x){return tr(SRC,x.name)+" "+x.value;}).join(", ")||"—";
       return '<tr><td>'+nb(a.title)+'<small>'+date(a.published_at)+'</small></td><td data-l="Просмотры">'+num(s.views)+'</td><td data-l="Читатели">'+num(s.users)+'</td><td data-l="Дочитали">'+rd+'</td><td data-l="Время визита">'+(s.entries?dur(s.duration):"—")+'</td><td data-l="Откуда">'+h(src)+'</td></tr>';}).join("")+'</tbody></table></div><p style="color:var(--mute);font-size:14px;margin-top:14px">Дочитали: читатель долистал до&nbsp;конца статьи. Время визита считаем по&nbsp;заходам, которые начались со&nbsp;статьи.</p>';
   }).catch(function(e){$("#arts").innerHTML='<div class="note">'+(e.code==="no_metrika"?"Метрика пока не подключена к кабинету.":h(e.message))+'</div>';});
