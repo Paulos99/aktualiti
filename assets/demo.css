@@ -308,6 +308,14 @@ html.dm-lock,html.dm-lock body{overflow:hidden}
 .dx-ok{margin:10px 0 12px;font:700 17px Onest}
 .dx-b{display:flex;flex-wrap:wrap;gap:10px}
 .k-pl li.k-new .k-p{background:#ffe27a;color:#111;padding:0 6px;border-radius:4px;transition:background .4s}
-@media (max-width:960px){.dx-card{display:flex}}
+
 @media (prefers-reduced-motion:reduce){.k-pl li.k-new .k-p{transition:none}}
 .dx .dx-l{color:rgba(255,255,255,.85)}
+
+.dm-site.dm-enter{animation:dmenter .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes dmenter{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.dm-site[data-skin] .hl{animation:dmhl 2s ease-out;border-radius:6px}
+.dm-site[data-skin] .hl .k-p,.dm-site[data-skin] .hl b{animation:dmhlp 2s ease-out}
+@keyframes dmhl{0%,35%{background-color:var(--fl);box-shadow:0 0 0 6px var(--fl)}100%{background-color:transparent;box-shadow:0 0 0 6px transparent}}
+@keyframes dmhlp{0%{transform:scale(1)}15%{transform:scale(1.14)}35%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.dm-site.dm-enter{animation:none}.dm-site[data-skin] .hl,.dm-site[data-skin] .hl .k-p,.dm-site[data-skin] .hl b{animation:none}.dm-site[data-skin] .hl{background-color:var(--fl)}}
