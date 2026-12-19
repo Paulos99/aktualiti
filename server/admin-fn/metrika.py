@@ -12,9 +12,9 @@ GOALS = [("733482734", "Заявки с формы"), ("733482806", "Клики 
 # Цели для отчёта «Источники и события». ID появятся после создания JS-целей в Метрике:
 # подставь их сюда или в переменные функции. Пустой ID = цель не создана → «нет данных», а не 0.
 LEAD_GOAL = os.environ.get("METRIKA_GOAL_FORM_SUBMIT", "733482734")
-GOAL_DEMO_OPEN = os.environ.get("METRIKA_GOAL_DEMO_OPEN", "")
-GOAL_DEMO_CHANGE = os.environ.get("METRIKA_GOAL_DEMO_CHANGE", "")
-GOAL_BLOG_READ = os.environ.get("METRIKA_GOAL_BLOG_READ", "")
+GOAL_DEMO_OPEN = os.environ.get("METRIKA_GOAL_DEMO_OPEN", "735354688")
+GOAL_DEMO_CHANGE = os.environ.get("METRIKA_GOAL_DEMO_CHANGE", "735354692")
+GOAL_BLOG_READ = os.environ.get("METRIKA_GOAL_BLOG_READ", "735354699")
 EVENT_GOALS = [("demo_open", GOAL_DEMO_OPEN), ("demo_change", GOAL_DEMO_CHANGE), ("leads", LEAD_GOAL)]
 SLICES = [("source", "Источник", "ym:s:lastTrafficSource"), ("utm", "UTM-кампания", "ym:s:UTMCampaign"),
           ("entry", "Страница входа", "ym:s:startURLPath"), ("device", "Устройство", "ym:s:deviceCategory")]
