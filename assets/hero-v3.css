@@ -89,3 +89,8 @@
  .copy .sub{margin-top:10px}
  .copy .cta{margin-top:14px;padding-bottom:88px}
 }
+
+/* P1-2: надзаголовок и белый текст кнопки */
+.hero .over{font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.7);margin:0 0 18px}
+.hero .cta .btn{color:#fff}
+@media(max-width:860px){.hero .copy .over{order:0;display:block;margin:22px var(--pad) 0;font-size:12px;position:relative;z-index:5}.hero .cta{flex-wrap:wrap;row-gap:14px}}
