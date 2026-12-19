@@ -10,6 +10,7 @@ import { validate, buildText, parseContact } from "./worker.js";
   assert.match(txt, /Имя: не указано/);
   assert.match(txt, /Телефон: \+7 \(999\) 123-45-67/);
   assert.match(txt, /Сфера: не указана/);
+  assert.ok(txt.startsWith("#заявка_сайт\nНовая заявка с aktuality.ru"));
 }
 
 // 2. Valid Telegram @username without name

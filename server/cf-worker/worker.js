@@ -505,7 +505,7 @@ export function buildText(d, page) {
   const contactLine = d.contact_type === "telegram"
     ? "Telegram: " + d.contact + " (https://t.me/" + d.contact.slice(1) + ")"
     : "Телефон: " + (d.contact || d.phone);
-  const lines = ["Новая заявка с aktuality.ru", "", "Имя: " + (d.name || "не указано"), contactLine, "Сфера: " + (d.sphere || "не указана")];
+  const lines = ["#заявка_сайт", "Новая заявка с aktuality.ru", "", "Имя: " + (d.name || "не указано"), contactLine, "Сфера: " + (d.sphere || "не указана")];
   const utm = UTM.filter((k) => d[k]);
   if (utm.length) {
     lines.push("", "UTM:");
@@ -521,7 +521,7 @@ async function sendTelegramLead(env, text) {
   try {
     const r = await fetch("https://api.telegram.org/bot" + env.TG_FORM_BOT_TOKEN + "/sendMessage", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: CHAT_ID, message_thread_id: LEADS_THREAD_ID, text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: STARTUP_CHAT_ID, text, disable_web_page_preview: true }),
     });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) {
