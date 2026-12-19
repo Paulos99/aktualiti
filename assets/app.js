@@ -75,9 +75,11 @@
  // форма: UTM в скрытые поля, отправка в обработчик заявок (Telegram и почта)
  var METRIKA_ID=115071024;
  var FORM_ENDPOINT='https://aktuality-bot.pavel-antsibor.workers.dev/lead';
- function goal(name){if(METRIKA_ID&&typeof window.ym==='function'){try{window.ym(METRIKA_ID,'reachGoal',name);}catch(e){}}}
+ function goal(name,params){if(METRIKA_ID&&typeof window.ym==='function'){try{if(params)window.ym(METRIKA_ID,'reachGoal',name,params);else window.ym(METRIKA_ID,'reachGoal',name);}catch(e){}}}
+ window.__aktGoal=goal;
+ function once(k){try{if(sessionStorage.getItem('akt_g_'+k))return false;sessionStorage.setItem('akt_g_'+k,'1');}catch(e){if(once.m[k])return false;}once.m[k]=1;return true;}once.m={};window.__aktOnce=once;
  var f=document.getElementById('lead');
- if(f){var q=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=q.get(k);if(v)f.elements[k].value=v;});
+ if(f){f.addEventListener('focusin',function(){if(once('lead_start'))goal('lead_start');});var q=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=q.get(k);if(v)f.elements[k].value=v;});
   var btn=f.querySelector('button[type=submit]'),btnText=btn?btn.textContent:'';
   var fe=document.createElement('p');fe.className='agree-err form-err';fe.id='form-err';fe.setAttribute('role','alert');fe.hidden=true;
   fe.style.marginLeft='0';
@@ -102,10 +104,10 @@
   var sending=false;
   f.addEventListener('submit',function(e){e.preventDefault();if(sending)return;var ph=f.elements.phone;
    var ct=parseContact(ph&&ph.value);
-   if(!ct.ok){if(ph){ph.classList.add('bad');ph.setAttribute('aria-invalid','true');ph.focus();}if(cer)cer.hidden=false;return;}
+   if(!ct.ok){if(ph){ph.classList.add('bad');ph.setAttribute('aria-invalid','true');ph.focus();}if(cer)cer.hidden=false;goal('lead_error',{reason:'contact'});return;}
    if(cer)cer.hidden=true;
    var ag=f.elements.agree,er=document.getElementById('agree-err');
-   if(ag&&!ag.checked){ag.classList.add('bad');ag.setAttribute('aria-invalid','true');if(er)er.hidden=false;ag.focus();return;}
+   if(ag&&!ag.checked){ag.classList.add('bad');ag.setAttribute('aria-invalid','true');if(er)er.hidden=false;ag.focus();goal('lead_error',{reason:'agree'});return;}
    var data={agree:true,contact:ct.value,contact_type:ct.type};
    ['name','phone','sphere','utm_source','utm_medium','utm_campaign','utm_content','utm_term','hp_check_2614'].forEach(function(k){if(f.elements[k])data[k]=String(f.elements[k].value||'').trim();});
    data.phone=ct.value;
@@ -116,7 +118,7 @@
     .catch(function(){return false;})
     .then(function(ok){clearTimeout(to);sending=false;
      if(btn){btn.disabled=false;btn.textContent=btnText;btn.removeAttribute('aria-busy');}
-     if(ok){f.classList.add('done');goal('form_submit');}else{fe.hidden=false;try{fe.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}});
+     if(ok){f.classList.add('done');goal('form_submit');}else{fe.hidden=false;goal('lead_error',{reason:'network'});try{fe.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}});
   });
   if(f.elements.agree)f.elements.agree.addEventListener('change',function(){if(this.checked){this.classList.remove('bad');this.removeAttribute('aria-invalid');var er=document.getElementById('agree-err');if(er)er.hidden=true;}});}
 })();
@@ -200,3 +202,14 @@
 b.addEventListener('click',function(e){e.stopPropagation();var o=h.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')});
 h.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',c)});document.addEventListener('click',function(e){if(!h.contains(e.target))c()});
 addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
+
+// глубина прокрутки: scroll_25/50/75/100 + scroll_depth, по 1 разу за визит
+(function(){
+ var g=window.__aktGoal,once=window.__aktOnce;if(!g||!once)return;
+ var marks=[25,50,75,100],tick=false;
+ function check(){tick=false;var d=document.documentElement,h=d.scrollHeight;if(!h)return;
+  var p=Math.min(100,(window.scrollY+window.innerHeight)/h*100+0.5);
+  marks.forEach(function(m){if(p>=m&&once('scroll_'+m)){g('scroll_'+m);g('scroll_depth',{depth:m});}});}
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(check);}},{passive:true});
+ setTimeout(check,1500);
+})();
