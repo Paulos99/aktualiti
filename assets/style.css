@@ -423,8 +423,13 @@ form .opt{font-weight:400;opacity:.62;font-size:.9em}
 .case-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
 .case-list li{position:relative;padding-left:20px;font-size:17px;line-height:1.5;color:#3d3637}
 .case-list li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--coral)}
+.case-item + .case-item{margin-top:88px;padding-top:72px;border-top:1px solid rgba(43,37,38,.12)}
+.case-actions{margin-top:4px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.case-more{display:inline-flex;align-items:center;gap:8px;font:700 16px/1.2 Montserrat,sans-serif;color:var(--coral);text-decoration:none;border-bottom:1.5px solid rgba(240,97,81,.35);padding-bottom:3px;transition:color .2s,border-color .2s,gap .2s}
+.case-more:hover{color:var(--ink);border-color:var(--ink);gap:11px}
 .ct-addr{margin-top:8px;font-size:16px;color:rgba(43,37,38,.8)}
 footer .f-req{flex:1 0 100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.5;color:rgba(255,255,255,.55)}
 @media (max-width:900px){
  .case-grid{grid-template-columns:1fr;gap:32px;margin-top:32px}
+ .case-item + .case-item{margin-top:56px;padding-top:48px}
 }
