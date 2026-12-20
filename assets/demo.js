@@ -246,8 +246,9 @@
  function open(id,trigger,from){build();last=trigger;var was=root.classList.contains('open');setPane('cab');setMod(id,false);root.classList.add('open');document.documentElement.classList.add('dm-lock');others(true);
   var t=tabs.querySelector('[aria-selected=true]');if(t)t.focus({preventScroll:true});
   if(!was)goal('demo_open',{module:id,from:from||(trigger&&trigger.dataset.from)||'cabinet'});
-  if(id==='price'&&from==='hash'){var di=cab.querySelector('#dx-p');if(di)di.focus({preventScroll:true});}}
- function close(){if(!root||!root.classList.contains('open'))return;root.classList.remove('open');document.documentElement.classList.remove('dm-lock');others(false);toastEl.classList.remove('on');if(last&&last.focus)last.focus();if(location.hash==='#demo-price'&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);}
+  if(id==='price'&&from==='hash'){var di=cab.querySelector('#dx-p');if(di)di.focus({preventScroll:true});}
+  if(id==='price'&&from==='hash_price_request'){if(mq.matches)setPane('site');toast('Так клиент видит прайс — откройте «Кабинет», чтобы поменять цену за 30 секунд');var di2=cab.querySelector('#dx-p');if(di2&&!mq.matches)di2.focus({preventScroll:true});}}
+ function close(){if(!root||!root.classList.contains('open'))return;root.classList.remove('open');document.documentElement.classList.remove('dm-lock');others(false);toastEl.classList.remove('on');if(last&&last.focus)last.focus();if((location.hash==='#demo-price'||location.hash==='#price-request'||location.hash==='#price')&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);}
  window.aktDemo={open:open};
  document.addEventListener('click',function(e){var b=e.target.closest('[data-demo]');if(b){e.preventDefault();open(b.dataset.demo,b);}});
 })();

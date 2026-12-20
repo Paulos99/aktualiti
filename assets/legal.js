@@ -16,18 +16,28 @@
  });
 })();
 
-// Яндекс Метрика: цели «клик по контакту» и «переход к КП»
+// Яндекс Метрика: цели «клик по контакту», «переход к КП» и «открытие примера»
 (function(){
  var METRIKA_ID=115071024;
  // Только код события и служебные параметры, без значений полей и контактов
- var SAFE=/^(module|from|first|channel)$/;
- function goal(n,params){if(!METRIKA_ID||typeof window.ym!=='function')return;var p={};if(params){for(var k in params){if(SAFE.test(k)&&(typeof params[k]==='string'||typeof params[k]==='boolean'))p[k]=typeof params[k]==='string'?params[k].slice(0,32):params[k];}}
-  try{params?window.ym(METRIKA_ID,'reachGoal',n,p):window.ym(METRIKA_ID,'reachGoal',n);}catch(e){}}
+ var SAFE=/^(module|from|first|channel|direction|example|type|depth|reason)$/;
+ function goal(n,params){if(!METRIKA_ID||typeof window.ym!=='function')return;var p={},has=false;if(params){for(var k in params){if(SAFE.test(k)&&(typeof params[k]==='string'||typeof params[k]==='boolean'||typeof params[k]==='number')){p[k]=typeof params[k]==='string'?params[k].slice(0,32):params[k];has=true;}}}
+  try{has?window.ym(METRIKA_ID,'reachGoal',n,p):window.ym(METRIKA_ID,'reachGoal',n);}catch(e){}}
  window.aktGoal=goal;
  document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
   var h=a.getAttribute('href')||'';
-  if(/^(tel:|mailto:)/i.test(h)||/(^|\/\/)(t\.me|telegram\.me|wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\//i.test(h)||/^whatsapp:/i.test(h))goal('contact_click');
-  if(/kp-niche\/(food|services)\b/i.test(h)||/^https?:\/\/kp\.aktuality\.ru\//i.test(h))goal('kp_click');
+  if(/^tel:/i.test(h))goal('contact_click',{channel:'tel'});
+  else if(/^mailto:/i.test(h))goal('contact_click',{channel:'mailto'});
+  else if(/(^|\/\/)(t\.me|telegram\.me)\//i.test(h))goal('contact_click',{channel:'tg'});
+  else if(/(^|\/\/)(vk\.com|m\.vk\.com)\//i.test(h))goal('contact_click',{channel:'vk'});
+  else if(/(^|\/\/)(yandex\.ru\/maps|maps\.yandex\.ru|2gis\.ru)\//i.test(h))goal('contact_click',{channel:'maps'});
+  else if(/(^|\/\/)(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\//i.test(h)||/^whatsapp:/i.test(h))goal('contact_click',{channel:'wa'});
+  var kpM=h.match(/kp-niche\/(food|services)\b/i)||h.match(/^https?:\/\/kp\.aktuality\.ru\/(food|services)\b/i);
+  if(kpM||/^https?:\/\/kp\.aktuality\.ru\//i.test(h)){
+   var dir=kpM?kpM[1].toLowerCase():'other';
+   goal('kp_click',{direction:dir});
+   goal('example_open',{example:dir==='other'?'kp':'kp_'+dir,type:'kp'});
+  }
  },true);
 })();

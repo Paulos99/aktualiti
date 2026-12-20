@@ -118,7 +118,7 @@
     .catch(function(){return false;})
     .then(function(ok){clearTimeout(to);sending=false;
      if(btn){btn.disabled=false;btn.textContent=btnText;btn.removeAttribute('aria-busy');}
-     if(ok){f.classList.add('done');goal('form_submit');}else{fe.hidden=false;goal('lead_error',{reason:'network'});try{fe.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}});
+     if(ok){f.classList.add('done');if(!f.dataset.leadSent){f.dataset.leadSent='1';goal('lead_success');goal('form_submit');}}else{fe.hidden=false;goal('lead_error',{reason:'network'});try{fe.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}});
   });
   if(f.elements.agree)f.elements.agree.addEventListener('change',function(){if(this.checked){this.classList.remove('bad');this.removeAttribute('aria-invalid');var er=document.getElementById('agree-err');if(er)er.hidden=true;}});}
 })();
@@ -206,10 +206,10 @@ addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
 // глубина прокрутки: scroll_25/50/75/100 + scroll_depth, по 1 разу за визит
 (function(){
  var g=window.__aktGoal,once=window.__aktOnce;if(!g||!once)return;
- var marks=[25,50,75,100],tick=false;
+ var marks=[25,50,75,90],tick=false;
  function check(){tick=false;var d=document.documentElement,h=d.scrollHeight;if(!h)return;
   var p=Math.min(100,(window.scrollY+window.innerHeight)/h*100+0.5);
-  marks.forEach(function(m){if(p>=m&&once('scroll_'+m)){g('scroll_'+m);g('scroll_depth',{depth:m});}});}
+  marks.forEach(function(m){if(p>=m&&once('scroll_'+m)){g('scroll_'+m);if(m===90)g('scroll_100');g('scroll_depth',{depth:m});}});}
  window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(check);}},{passive:true});
  setTimeout(check,1500);
 })();
@@ -255,6 +255,8 @@ addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
    var url=box.getAttribute('data-live-url');
    var label=box.getAttribute('data-live-label')||url;
    var title=box.getAttribute('data-live-title')||label;
+   var exCode=/eslavia/i.test(url)?'eslavia':(/multiframe/i.test(url)?'multiframe':'case');
+   if(window.aktGoal)window.aktGoal('example_open',{example:exCode,type:'live_iframe'});
    box.classList.add('is-live');
    box.removeAttribute('role');
    box.removeAttribute('tabindex');
@@ -273,6 +275,7 @@ addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
    ext.target='_blank';
    ext.rel='noopener';
    ext.textContent='Открыть в новой вкладке ↗';
+   ext.addEventListener('click',function(){if(window.aktGoal)window.aktGoal('example_open',{example:exCode,type:'external_site'});});
    var cls=document.createElement('button');
    cls.type='button';
    cls.className='case-live-close';
@@ -335,3 +338,6 @@ addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
   });
  });
 })();
+
+// событие example_open при переходе на разбор кейса
+(function(){document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('#case a.case-link, #case a.case-more');if(!a||!window.aktGoal)return;var h=a.getAttribute('href')||'';var ex=/eslavia/i.test(h)?'eslavia':(/multiframe/i.test(h)?'multiframe':'case');window.aktGoal('example_open',{example:ex,type:'case_article'});});})();
