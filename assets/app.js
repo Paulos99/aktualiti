@@ -213,3 +213,113 @@ addEventListener('scroll',function(){if(scrollY<=40)c()},{passive:true})})();
  window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(check);}},{passive:true});
  setTimeout(check,1500);
 })();
+
+// живые iframe по клику в блоке кейсов
+(function(){
+ var boxes=document.querySelectorAll('.case-live[data-live-url]');
+ if(!boxes.length)return;
+ boxes.forEach(function(box){
+  var ro=null,bar=null,stage=null,iframe=null,onResize=null;
+  function layout(){
+   if(!stage||!iframe)return;
+   var w=stage.clientWidth,h=stage.clientHeight;
+   if(!w||!h)return;
+   if(w>=520){
+    var scale=w/1280;
+    iframe.style.width='1280px';
+    iframe.style.height=Math.ceil(h/scale)+'px';
+    iframe.style.transform='scale('+scale+')';
+    iframe.style.transformOrigin='top left';
+   }else{
+    iframe.style.width='100%';
+    iframe.style.height='100%';
+    iframe.style.transform='none';
+    iframe.style.transformOrigin='top left';
+   }
+  }
+  function closeLive(e){
+   if(e)e.stopPropagation();
+   if(ro){ro.disconnect();ro=null;}
+   if(onResize){window.removeEventListener('resize',onResize);onResize=null;}
+   if(bar){bar.remove();bar=null;}
+   if(stage){stage.remove();stage=null;}
+   iframe=null;
+   box.classList.remove('is-live');
+   box.setAttribute('role','button');
+   box.setAttribute('tabindex','0');
+  }
+  function openLive(){
+   if(box.classList.contains('is-live'))return;
+   var url=box.getAttribute('data-live-url');
+   var label=box.getAttribute('data-live-label')||url;
+   var title=box.getAttribute('data-live-title')||label;
+   box.classList.add('is-live');
+   box.removeAttribute('role');
+   box.removeAttribute('tabindex');
+
+   bar=document.createElement('div');
+   bar.className='case-live-bar';
+   var dom=document.createElement('span');
+   dom.className='case-live-domain';
+   dom.textContent=label;
+   dom.title=label;
+   var ctrls=document.createElement('div');
+   ctrls.className='case-live-ctrls';
+   var ext=document.createElement('a');
+   ext.className='case-live-ext';
+   ext.href=url;
+   ext.target='_blank';
+   ext.rel='noopener';
+   ext.textContent='Открыть в новой вкладке ↗';
+   var cls=document.createElement('button');
+   cls.type='button';
+   cls.className='case-live-close';
+   cls.setAttribute('aria-label','Закрыть живой просмотр');
+   cls.textContent='Закрыть ×';
+   cls.addEventListener('click',closeLive);
+   ctrls.appendChild(ext);
+   ctrls.appendChild(cls);
+   bar.appendChild(dom);
+   bar.appendChild(ctrls);
+
+   stage=document.createElement('div');
+   stage.className='case-live-stage';
+   stage.setAttribute('data-lenis-prevent','');
+   var loader=document.createElement('div');
+   loader.className='case-live-loading';
+   loader.textContent='Загружаем сайт…';
+
+   iframe=document.createElement('iframe');
+   iframe.src=url;
+   iframe.loading='eager';
+   iframe.title=title;
+   iframe.setAttribute('referrerpolicy','no-referrer-when-downgrade');
+   iframe.addEventListener('load',function(){
+    if(stage)stage.classList.add('is-loaded');
+   });
+
+   stage.appendChild(loader);
+   stage.appendChild(iframe);
+   box.appendChild(bar);
+   box.appendChild(stage);
+
+   layout();
+   if(typeof ResizeObserver==='function'){
+    ro=new ResizeObserver(layout);
+    ro.observe(stage);
+   }else{
+    onResize=layout;
+    window.addEventListener('resize',onResize);
+   }
+  }
+  box.addEventListener('click',function(){
+   if(!box.classList.contains('is-live'))openLive();
+  });
+  box.addEventListener('keydown',function(e){
+   if(!box.classList.contains('is-live')&&(e.key==='Enter'||e.key===' ')){
+    e.preventDefault();
+    openLive();
+   }
+  });
+ });
+})();

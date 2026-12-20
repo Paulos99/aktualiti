@@ -414,9 +414,30 @@ form .opt{font-weight:400;opacity:.62;font-size:.9em}
 .case-link{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;background:var(--ink);color:#fff;font:700 15px/1 Montserrat,sans-serif;text-decoration:none;transition:background .2s,transform .2s}
 .case-link:hover{background:var(--coral);transform:translateY(-1px)}
 .case-grid{margin-top:48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}
-.case-shot{display:block;border-radius:16px;overflow:hidden;background:#e9e4df;box-shadow:0 24px 60px rgba(43,37,38,.12)}
-.case-shot img{width:100%;height:auto;display:block;transition:transform .45s var(--ease)}
+.case-shot{position:relative;display:block;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:#e9e4df;box-shadow:0 24px 60px rgba(43,37,38,.12)}
+.case-shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s var(--ease)}
 .case-shot:hover img{transform:scale(1.015)}
+.case-live{cursor:pointer}
+.case-live:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.case-live-preview{position:relative;width:100%;height:100%}
+.case-live-overlay{position:absolute;inset:auto 0 0 0;padding:40px 20px 18px;display:flex;justify-content:center;align-items:flex-end;background:linear-gradient(to top,rgba(43,37,38,.58) 0%,rgba(43,37,38,.16) 58%,rgba(43,37,38,0) 100%);pointer-events:none}
+.case-live-trigger{display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:999px;background:rgba(43,37,38,.92);color:#fff;font:700 14px/1 Montserrat,sans-serif;letter-spacing:-.01em;box-shadow:0 10px 28px rgba(0,0,0,.22);backdrop-filter:blur(8px);transition:background .2s,transform .2s}
+.case-live-trigger::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--coral);flex:0 0 8px;transition:background .2s}
+.case-live:not(.is-live):hover .case-live-trigger{background:var(--coral);transform:translateY(-2px)}
+.case-live:not(.is-live):hover .case-live-trigger::before{background:#fff}
+.case-live.is-live{cursor:default;display:flex;flex-direction:column;background:var(--ink)}
+.case-live.is-live .case-live-preview{display:none}
+.case-live-bar{height:40px;flex:0 0 40px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:var(--ink);color:#fff;font:600 13px/1 Montserrat,sans-serif}
+.case-live-domain{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.86);font-size:13px}
+.case-live-ctrls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.case-live-ext{color:rgba(255,255,255,.9);text-decoration:none;font:600 12px/1 Montserrat,sans-serif;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.11);transition:background .2s,color .2s;white-space:nowrap}
+.case-live-ext:hover{background:rgba(255,255,255,.22);color:#fff}
+.case-live-close{appearance:none;border:0;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;font:700 12px/1 Montserrat,sans-serif;padding:6px 11px;border-radius:999px;transition:background .2s;white-space:nowrap}
+.case-live-close:hover{background:var(--coral)}
+.case-live-stage{position:relative;flex:1 1 auto;width:100%;overflow:hidden;background:#fff}
+.case-live-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#f5f2ee;color:#5c5355;font:600 14px/1.3 Onest,sans-serif;z-index:2;transition:opacity .25s}
+.case-live-stage.is-loaded .case-live-loading{opacity:0;pointer-events:none}
+.case-live-stage iframe{position:absolute;top:0;left:0;border:0;display:block;background:#fff}
 .case-body{display:flex;flex-direction:column;gap:28px;min-width:0}
 .case-blk h3{font:800 20px/1.2 Montserrat,sans-serif;letter-spacing:-.015em;margin:0 0 12px;color:var(--ink)}
 .case-blk p{margin:0;font-size:17px;line-height:1.55;color:#463e40}
@@ -432,4 +453,11 @@ footer .f-req{flex:1 0 100%;margin:6px 0 0;padding-top:16px;border-top:1px solid
 @media (max-width:900px){
  .case-grid{grid-template-columns:1fr;gap:32px;margin-top:32px}
  .case-item + .case-item{margin-top:56px;padding-top:48px}
+}
+@media (max-width:560px){
+ .case-live.is-live{aspect-ratio:auto;height:500px}
+ .case-live-bar{padding:0 10px;gap:8px}
+ .case-live-domain{font-size:12px}
+ .case-live-ext,.case-live-close{font-size:11px;padding:5px 8px}
+ .case-live-trigger{font-size:13px;padding:10px 16px}
 }
