@@ -298,12 +298,12 @@ STATIC_PAGE = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/Montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/brief/brief.css?v=3">
+<link rel="stylesheet" href="/brief/brief.css?v=6">
 </head>
 <body>
 <div id="app"><p class="boot">Загружаем бриф…</p></div>
 <noscript><p>Для заполнения брифа включите JavaScript в&nbsp;браузере.</p></noscript>
-<script src="/brief/brief.js?v=2"></script>
+<script src="/brief/brief.js?v=6"></script>
 </body>
 </html>
 """
@@ -429,6 +429,11 @@ def clean_config(raw):
     return cfg, None
 
 
+def _publish_config(st, site_bucket, slug, cfg):
+    raw = json.dumps(public_config(cfg), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    st.put(site_bucket, f"brief/{slug}/config.json", raw, "application/json; charset=utf-8", "no-cache")
+
+
 def create_custom(st, data, site_bucket, raw):
     cfg, err = clean_config(raw)
     if err:
@@ -443,6 +448,7 @@ def create_custom(st, data, site_bucket, raw):
     cfg["slug"] = slug
     put_json(st, data, _cfg_key(slug), cfg)
     st.put(site_bucket, f"brief/{slug}/index.html", STATIC_PAGE.encode("utf-8"), "text/html; charset=utf-8", "no-cache")
+    _publish_config(st, site_bucket, slug, cfg)
     b = {"slug": slug, "company": cfg["company"], "page": f"/brief/{slug}/", "project": cfg["project"],
          "created": int(time.time()), "custom": True}
     reg["briefs"].append(b)
@@ -450,7 +456,7 @@ def create_custom(st, data, site_bucket, raw):
     return 200, {"brief": summary(b, None)}
 
 
-def update_custom(st, data, b, raw):
+def update_custom(st, data, b, raw, site_bucket=None):
     if not b.get("custom"):
         return 400, {"error": "Этот бриф сделан вручную, его можно править только в исходниках сайта"}
     cfg, err = clean_config(raw)
@@ -458,6 +464,8 @@ def update_custom(st, data, b, raw):
         return 400, {"error": err}
     cfg["slug"] = b["slug"]
     put_json(st, data, _cfg_key(b["slug"]), cfg)
+    if site_bucket:
+        _publish_config(st, site_bucket, b["slug"], cfg)
     reg = registry(st, data)
     for r in reg["briefs"]:
         if r["slug"] == b["slug"]:
@@ -476,4 +484,8 @@ def delete_custom(st, data, site_bucket, b):
     st.delete(data, _cfg_key(b["slug"]))
     delete_answers(st, data, b["slug"])
     st.delete(site_bucket, f"brief/{b['slug']}/index.html")
+    try:
+        st.delete(site_bucket, f"brief/{b['slug']}/config.json")
+    except NotFound:
+        pass
     return 200, {"ok": True}

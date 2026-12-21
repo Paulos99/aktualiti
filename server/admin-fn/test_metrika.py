@@ -71,10 +71,10 @@ class TestMetrikaAndRender(unittest.TestCase):
         }
         html_art = render.render_article(art)
         html_idx = render.render_index([art])
-        self.assertIn('/assets/legal.css?v=4', html_art)
-        self.assertIn('/assets/legal.js?v=3', html_art)
-        self.assertIn('/assets/legal.css?v=4', html_idx)
-        self.assertIn('/assets/legal.js?v=3', html_idx)
+        self.assertIn('/assets/legal.css?v=3', html_art)
+        self.assertIn('/assets/legal.js?v=5', html_art)
+        self.assertIn('/assets/legal.css?v=3', html_idx)
+        self.assertIn('/assets/legal.js?v=5', html_idx)
         # Fallback timer must call reachGoal('blog_read') twice total (IO + setTimeout)
         self.assertEqual(html_art.count("reachGoal','blog_read'"), 2)
 
@@ -119,13 +119,67 @@ class TestSourcesEvents(unittest.TestCase):
         with patch.object(metrika, "_get", side_effect=fake):
             d = metrika.sources_events(7, self.G)
         st = [s["status"] for s in d["slices"]]
-        self.assertEqual(st, ["empty", "error", "empty", "empty"])
+        self.assertEqual(st, ["empty", "error", "empty", "empty", "empty", "empty"])
         self.assertIn("500", d["slices"][1]["error"])
 
     def test_no_token_propagates(self):
         with patch.object(metrika, "_get", side_effect=metrika.NoToken()):
             with self.assertRaises(metrika.NoToken):
                 metrika.sources_events(7, self.G)
+
+
+
+class TestExpandedAnalytics(unittest.TestCase):
+    def setUp(self):
+        metrika._cache.clear()
+
+    def test_events_funnel_and_form_errors(self):
+        def fake(path, params):
+            m = params.get("metrics", "")
+            if "goal733482734reaches" in m:
+                # 6 base + 12 reaches
+                return {"totals": [100, 80, 240, 25.0, 95.0, 2.4, 5, 12, 2, 7, 4, 30, 14, 18, 70, 50, 32, 15]}
+            if "goal733482734visits" in m:
+                # visits + 12 goal visits
+                return {"totals": [100, 5, 10, 2, 7, 4, 28, 12, 16, 68, 48, 30, 14]}
+            return {"data": [], "totals": []}
+
+        with patch.object(metrika, "_get", side_effect=fake):
+            ev = metrika.events(7)
+            fn = metrika.funnel(7)
+            fe = metrika.form_errors(7)
+            bd = metrika.breakdown(7, "devices")
+
+        self.assertEqual(len(ev["events"]), 12)
+        self.assertEqual(len(ev["scroll"]), 4)
+        self.assertEqual(ev["scroll"][1]["rate"], 48.0)
+        self.assertEqual(fn["steps"][0]["visits"], 100)
+        self.assertEqual(fn["steps"][-1]["visits"], 5)
+        self.assertEqual(fn["summary"]["lead_conversion"], 5.0)
+        self.assertEqual(fn["summary"]["form_completion"], 50.0)
+        self.assertEqual(fe["lead_error"]["reaches"], 2)
+        self.assertEqual(fe["start_to_submit_rate"], 50.0)
+        self.assertEqual(len(bd["slices"]), 1)
+        self.assertEqual(bd["slices"][0]["key"], "device")
+
+    def test_metrika_goals_management_and_fallback(self):
+        def fake_stat(path, params):
+            m = params.get("metrics", "")
+            if "reaches" in m:
+                return {"totals": [50, 40, 100, 20.0, 60.0, 2.0] + [1] * 12}
+            return {"totals": [50] + [1] * 12}
+
+        with patch.object(metrika, "_get", side_effect=fake_stat):
+            with patch.object(metrika, "_mgmt_get", return_value={"goals": [{"id": 733482734, "name": "Заявка", "type": "action", "conditions": [{"url": "form_submit"}]}]}):
+                res = metrika.metrika_goals(30)
+            self.assertEqual(res["source"], "management_api")
+            self.assertEqual(res["count"], 1)
+            self.assertEqual(res["goals"][0]["tracked_key"], "form_submit")
+
+            with patch.object(metrika, "_mgmt_get", side_effect=RuntimeError("403")):
+                fb = metrika.metrika_goals(30)
+            self.assertEqual(fb["source"], "static_fallback")
+            self.assertEqual(fb["count"], 12)
 
 
 if __name__ == "__main__":

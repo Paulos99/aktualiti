@@ -1,6 +1,12 @@
 (function(){
 "use strict";
 var API = location.hostname === "localhost" ? "/api" : "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net";
+// запасной путь через Cloudflare Worker: если прямой шлюз недоступен (VPN), кабинет до конца сессии ходит через прокси
+var API_FALLBACK = location.hostname === "localhost" ? null : "https://aktuality-bot.pavel-antsibor.workers.dev/admin-api";
+var FB_KEY="akt_api_fb", FAST_TIMEOUT=4000;
+function fbOn(){try{return sessionStorage.getItem(FB_KEY)==="1";}catch(e){return false;}}
+function useFb(){try{sessionStorage.setItem(FB_KEY,"1");}catch(e){}}
+function apiBase(){return API_FALLBACK&&fbOn()?API_FALLBACK:API;}
 var app = document.getElementById("app");
 var ME = null;
 var LOGO = '<svg viewBox="0 0 257 224" aria-hidden="true"><g transform="translate(-127 -146)"><path fill="currentColor" d="M234 146H278L384 370H351L330 321H308L255 209L179 370H127Z"/><path fill="#f06151" d="M215 321H329L351 370H190Z"/></g></svg>';
@@ -37,7 +43,7 @@ function byteLen(s){return typeof Blob!=="undefined"?new Blob([s]).size:unescape
 function mb(n){return (n/1048576).toFixed(1).replace(".",",");}
 function NetErr(timed){var e=new Error(timed?TIMEOUT_ERR:(navigator.onLine===false?OFFLINE_ERR:NET_ERR));e.net=true;e.timed=!!timed;return e;}
 function SizeErr(n){var e=new Error(n?"Запрос слишком большой: "+mb(n)+" МБ при допустимых "+mb(MAX_BODY)+" МБ. Уменьшите картинки или разделите статью.":BIG_ERR);e.big=true;e.status=413;return e;}
-var LONG_RE=/^\/(images|import|preview)(\/|$)|^\/social\/(upload|check)|^\/articles\/[a-f0-9]{12}(\/publish|\/social\/(tg|vk))?$|^\/social\/posts\/[a-f0-9]{12}\/publish$/;
+var LONG_RE=/^\/(images|import|preview)(\/|$)|^\/assistant\/(message|voice)$|^\/social\/(upload|check)|^\/articles\/[a-f0-9]{12}(\/publish|\/social\/(tg|vk))?$|^\/social\/posts\/[a-f0-9]{12}\/publish$/;
 function isLong(method,path){return method!=="GET"&&LONG_RE.test(path);}
 // повтор безопасен, только если он не создаст вторую статью, файл или публикацию: чтение, запись статьи или материала по его id, проверка и предпросмотр
 function canRetry(method,path){return method==="GET"||method==="HEAD"||(method==="PUT"&&/^\/(articles|social\/posts)\/[a-f0-9]{12}$/.test(path))||(method==="POST"&&(path==="/import/check"||path==="/preview"));}
@@ -61,14 +67,18 @@ function api(method, path, body, attempt){
   var raw=body!==undefined?JSON.stringify(body):undefined;
   if(raw!==undefined&&byteLen(raw)>MAX_BODY)return Promise.reject(SizeErr(byteLen(raw)));
   var opt={method:method,credentials:"include",headers:hdrs(body),body:raw};
-  return fetchJson(API+path,opt,isLong(method,path)?UPLOAD_TIMEOUT:REQ_TIMEOUT).then(function(x){
+  var base=apiBase(), probe=!!API_FALLBACK&&base===API;
+  return fetchJson(base+path,opt,isLong(method,path)?UPLOAD_TIMEOUT:(probe?FAST_TIMEOUT:REQ_TIMEOUT)).then(function(x){
     var r=x.r,d=x.d;
     if(r.status===401&&path!=="/auth/login"){ME=null;setTok("");go("#/login");throw new Error("Нужно войти");}
     if(r.status===413)throw SizeErr();
     if(r.status>=502&&r.status<=504&&safe){var g=new Error("Сервер не ответил, попробуйте ещё раз");g.status=r.status;return again(g);}
     if(!r.ok){var e=new Error(d.error||"Сервер не ответил, попробуйте ещё раз");e.code=d.code;e.status=r.status;e.errors=d.errors;throw e;}
     return d;
-  },function(e){if(e&&e.net)return again(e);throw e;});
+  },function(e){
+    // прямой шлюз не ответил: переключаемся на прокси; повторяем сразу, если повтор безопасен или запрос точно не дошёл
+    if(e&&e.net&&probe){useFb();if(safe||!e.timed)return api(method,path,body,attempt);throw e;}
+    if(e&&e.net)return again(e);throw e;});
 }
 var toastT;
 function toast(msg,bad){var o=$(".toast");if(o)o.remove();var t=el('<div class="toast'+(bad?" bad":"")+'" role="status"></div>');t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(function(){t.remove();},bad?(msg&&msg.length>70?9000:5000):2600);}
@@ -90,9 +100,10 @@ function route(){
   if((m=hs.match(/^#\/setup\/([\w-]+)/)))return viewSetup(m[1]);
   if(hs==="#/login")return viewLogin();
   if(!ME){return api("GET","/auth/me").then(function(u){ME=u;route();}).catch(function(e){if(e.message!=="Нужно войти")showFatal(e);});}
-  if((m=hs.match(/^#\/edit\/([a-f0-9]{12})/)))return viewEditor(m[1]);
+  if((m=hs.match(/^#\/edit\/([a-f0-9]{12})(?:\?(.+))?/)))return viewEditor(m[1],m[2]||"");
   if(hs.indexOf("#/analytics")===0)return viewAnalytics();
   if(hs.indexOf("#/agent")===0)return viewAgent();
+  if(hs.indexOf("#/assistant")===0||hs.indexOf("#/alice")===0)return window.AKTAssistant?AKTAssistant.view():setTimeout(route,30);
   if(hs.indexOf("#/briefs/new")===0)return AKT.briefBuilder();
   if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})\/edit/)))return AKT.briefBuilder(m[1]);
   if((m=hs.match(/^#\/briefs\/([a-z0-9-]{3,61})/)))return viewBrief(m[1]);
@@ -122,7 +133,7 @@ function viewLogin(){
 function viewSetup(token){
   document.title="Пароль — кабинет Актуалити";
   authShell('<p class="load">Проверяем ссылку…</p>');
-  fetch(API+"/auth/setup?token="+encodeURIComponent(token),{credentials:"include"}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);return d;});}).then(function(u){
+  fetch(apiBase()+"/auth/setup?token="+encodeURIComponent(token),{credentials:"include"}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);return d;});}).then(function(u){
     authShell('<form id="f" novalidate><h2>Здравствуйте, '+h(u.name)+'</h2><p class="lead">Придумайте пароль для входа. Ваш логин: <b>'+h(u.login)+'</b></p>'+pwField("p1","Новый пароль","new-password")+pwField("p2","Ещё раз","new-password")+'<p class="err" id="er" role="alert"></p><button class="btn primary" type="submit">Сохранить и&nbsp;войти</button><p class="lead" style="margin-top:16px;font-size:14px">Не&nbsp;короче 10&nbsp;символов. Ссылка сработает один раз.</p></form>');
     wireEyes();$("#p1").focus();
     $("#f").onsubmit=function(e){e.preventDefault();var p1=$("#p1").value,p2=$("#p2").value;
@@ -159,7 +170,7 @@ function viewUsers(){
 
 /* ---------- каркас ---------- */
 function shell(tab){
-  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a><a href="#/briefs"'+(tab==="br"?' class="on"':'')+'>Брифы<span class="tdot" id="brdot" hidden></span></a><a href="#/autopost"'+(tab==="ap"?' class="on"':'')+'>Автопостинг</a></nav><div class="who"><a class="us" href="#/users" title="Пользователи и&nbsp;ссылки для смены пароля"><span class="nm"><b>'+h(ME.name)+'</b><small>Пользователи</small></span><span class="us-m" aria-hidden="true">'+h((ME.name||"?").slice(0,1))+'</span></a><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
+  app.innerHTML='<div class="bar"><a class="logo" href="#/">'+LOGO+'<span>АКТУАЛИТИ</span></a><nav class="tabs"><a href="#/"'+(tab==="list"?' class="on"':'')+'>Статьи</a><a href="#/analytics"'+(tab==="an"?' class="on"':'')+'>Аналитика</a><a href="#/agent"'+(tab==="ag"?' class="on"':'')+'>Агент</a><a href="#/assistant"'+(tab==="al"?' class="on"':'')+'>Алиса</a><a href="#/briefs"'+(tab==="br"?' class="on"':'')+'>Брифы<span class="tdot" id="brdot" hidden></span></a><a href="#/autopost"'+(tab==="ap"?' class="on"':'')+'>Автопостинг</a></nav><div class="who"><a class="us" href="#/users" title="Пользователи и&nbsp;ссылки для смены пароля"><span class="nm"><b>'+h(ME.name)+'</b><small>Пользователи</small></span><span class="us-m" aria-hidden="true">'+h((ME.name||"?").slice(0,1))+'</span></a><button class="btn quiet" id="out">Выйти</button></div></div><main class="page" id="pg"></main>';
   briefsDot();
   var on=$(".tabs a.on");if(on&&on.parentNode.scrollWidth>on.parentNode.clientWidth)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-60;
   $("#out").onclick=function(){api("POST","/auth/logout",{}).catch(function(){}).then(function(){setTok("");ME=null;go("#/login");});};
@@ -192,12 +203,17 @@ function viewList(){
 /* кнопки у черновика: «Сайт», «ВК» и «ТГ», каждая делает только своё */
 function netBtn(a,n,label){var s=(a.social||{})[n];if(s&&s.queued)return '<button class="btn queued" type="button" data-pub="'+n+'" data-id="'+h(a.id)+'" title="В очереди на отправку с '+date(s.at)+'">'+label+' ⏳</button>';if(s&&s.error)return '<button class="btn err" type="button" data-pub="'+n+'" data-id="'+h(a.id)+'" title="Ошибка: '+h(s.error)+'. Нажмите, чтобы попробовать снова">'+label+' !</button>';return '<button class="btn'+(s?" done":"")+'" type="button" data-pub="'+n+'" data-id="'+h(a.id)+'"'+(s?' title="Уже отправлена '+date(s.at)+'"':"")+'>'+label+(s?" ✓":"")+'</button>';}
 var VK_ENABLED=false;
-function draftActs(a){
-  return '<div class="draft-acts"><span class="draft-acts-l">Опубликовать:</span><button class="btn site" type="button" data-pub="site" data-id="'+h(a.id)+'">Сайт</button>'+(VK_ENABLED?netBtn(a,"vk","ВК"):"")+netBtn(a,"tg","ТГ")+'</div>';
+var DIST_NAMES={vc:"vc",dzen:"Дзен",vk:"ВК",tg:"ТГ"};
+function distBtn(a){
+  var dk=a.dist_keys||[];if(!dk.length)return "";
+  return '<a class="btn dist-go" href="#/edit/'+h(a.id)+'?dist" title="Перейти сразу к версиям для площадок">Площадки: '+dk.map(function(k){return DIST_NAMES[k]||k;}).join(" · ")+'</a>';
 }
-/* у статьи, которая уже на сайте, только соцсети */
+function draftActs(a){
+  return '<div class="draft-acts"><span class="draft-acts-l">Опубликовать:</span><button class="btn site" type="button" data-pub="site" data-id="'+h(a.id)+'">Сайт</button>'+(VK_ENABLED?netBtn(a,"vk","ВК"):"")+netBtn(a,"tg","ТГ")+distBtn(a)+'</div>';
+}
+/* у статьи, которая уже на сайте, соцсети и быстрый переход к площадкам */
 function pubActs(a){
-  return '<div class="draft-acts"><span class="draft-acts-l">Отправить:</span>'+(VK_ENABLED?netBtn(a,"vk","ВК"):"")+netBtn(a,"tg","ТГ")+'</div>';
+  return '<div class="draft-acts"><span class="draft-acts-l">Отправить:</span>'+(VK_ENABLED?netBtn(a,"vk","ВК"):"")+netBtn(a,"tg","ТГ")+distBtn(a)+'</div>';
 }
 function draftAction(b,arts,draw){
   var id=b.dataset.id,k=b.dataset.pub,a=arts.filter(function(x){return x.id===id;})[0];if(!a)return;
@@ -259,16 +275,16 @@ function uploadImage(kind){return pickImage().then(function(f){if(!f)return null
 /* ---------- редактор ---------- */
 var TYPES={p:"Текст",h2:"Заголовок",h3:"Подзаголовок",quote:"Цитата",ul:"Список",ol:"Нумерация",img:"Фото",table:"Таблица",faq:"Вопросы",cta:"Призыв",hr:"Разделитель"};
 function fqItem(it){var x=el('<div class="fq"><input class="fq-q" placeholder="Вопрос"><div class="fq-a" contenteditable="true" data-ph="Ответ"></div></div>');$(".fq-q",x).value=it.q||"";$(".fq-a",x).innerHTML=it.a||"";return x;}
-function viewEditor(id){
+function viewEditor(id,q){
   document.title="Редактор — кабинет Актуалити";
   app.innerHTML='<p class="load" style="padding:40px">Открываем статью…</p>';
-  api("GET","/articles/"+id).then(function(a){editor(a);}).catch(function(e){toast(e.message,true);go("#/");});
+  api("GET","/articles/"+id).then(function(a){editor(a,{scrollDist:(q||"").indexOf("dist")>=0});}).catch(function(e){toast(e.message,true);go("#/");});
 }
-function editor(A){
+function editor(A,opts){opts=opts||{};
   var dirty=false,saving=false,timer=null,slugTouched=false;
-  app.innerHTML='<div class="ed-bar"><a class="btn quiet" href="#/" aria-label="К статьям">←<span class="lg">&nbsp;Статьи</span></a><span class="state" id="state"></span><button class="btn quiet" id="set">Настройки</button><button class="btn" id="pv"><span class="lg">Предпросмотр</span><span class="sm">Просмотр</span></button><button class="btn primary" id="pub"></button></div>'+
+  app.innerHTML='<div class="ed-bar"><a class="btn quiet" href="#/" aria-label="К статьям">←<span class="lg">&nbsp;Статьи</span></a><span class="state" id="state"></span><button class="btn quiet" id="go-dist" type="button">Площадки</button><button class="btn quiet" id="set">Настройки</button><button class="btn" id="pv"><span class="lg">Предпросмотр</span><span class="sm">Просмотр</span></button><button class="btn primary" id="pub"></button></div>'+
     '<div class="ed"><div id="cov"></div><textarea class="t-title" id="tt" rows="1" placeholder="Заголовок"></textarea><textarea class="t-lead" id="ld" rows="1" placeholder="Коротко, о чём статья: пара предложений"></textarea><div class="blocks" id="bl"></div>'+
-    '<div class="adder" id="add"><span class="lbl">Добавить</span>'+Object.keys(TYPES).map(function(k){return '<button data-t="'+k+'">'+TYPES[k]+'</button>';}).join("")+'</div></div>';
+    '<div class="adder" id="add"><span class="lbl">Добавить</span>'+Object.keys(TYPES).map(function(k){return '<button data-t="'+k+'">'+TYPES[k]+'</button>';}).join("")+'</div><div class="ed-extra" id="ed-extra"></div></div>';
   var tt=$("#tt"),ld=$("#ld"),bl=$("#bl");
   tt.value=A.title||"";ld.value=A.lead||"";
   function grow(t){t.style.height="auto";t.style.height=t.scrollHeight+"px";}
@@ -364,7 +380,7 @@ function editor(A){
       if(t==="faq")return {type:"faq",title:$(".fq-t",n).value,items:$$(".fq",n).map(function(x){return {q:$(".fq-q",x).value,a:$(".fq-a",x).innerHTML};})};
       if(t==="cta")return {type:"cta",title:$(".ct-t",n).value,text:$(".ct-x",n).value,button:$(".ct-b",n).value,url:$(".ct-u",n).value};
       if(t==="hr")return {type:"hr"};}).filter(Boolean);
-    return {id:A.id,title:tt.value,lead:ld.value,cover:A.cover,blocks:blocks,slug:slugTouched?A.slug:(A.status==="published"?A.slug:""),seo_title:A.seo_title||"",seo_desc:A.seo_desc||""};}
+    return {id:A.id,title:tt.value,lead:ld.value,cover:A.cover,blocks:blocks,slug:slugTouched?A.slug:(A.status==="published"?A.slug:""),seo_title:A.seo_title||"",seo_desc:A.seo_desc||"",short_answer:collectShortAnswer(),widget:collectWidget(),commercial:collectCommercial(),distributions:collectDistributions()};}
 
   function state(){var s=$("#state");var pub=A.status==="published";
     $("#pub").textContent=pub?(dirty?"Обновить на сайте":"На сайте"):"Опубликовать";
@@ -403,6 +419,169 @@ function editor(A){
   function beforeUnload(e){if(dirty){e.preventDefault();e.returnValue="";}}
   window.addEventListener("beforeunload",beforeUnload);
   leave=function(){document.removeEventListener("keydown",keys);document.removeEventListener("selectionchange",onSel);window.removeEventListener("beforeunload",beforeUnload);fmt.remove();if(dirty&&A.status!=="published")save().catch(function(){});};
+
+  /* --- Коммерческий блок и версии для площадок (vc.ru, Дзен, ВК, Telegram) --- */
+  var CM=Object.assign({enabled:false,offer_title:"",offer_text:"",price_range:"",timeline:"",reviews:[],cta_title:"",cta_button:""},A.commercial||{});
+  var DS=A.distributions||{};
+  DS={
+    vc:Object.assign({title:"",body:"",published_url:"",published_at:""},DS.vc||{}),
+    dzen:Object.assign({title:"",body:"",in_rss:false,published_url:"",published_at:""},DS.dzen||{}),
+    vk:Object.assign({text:"",published_url:"",published_at:""},DS.vk||{}),
+    tg:Object.assign({text:"",published_url:"",published_at:""},DS.tg||{})
+  };
+  var WID=Object.assign({type:"",title:""},A.widget||{});
+  var ex=$("#ed-extra");
+  ex.innerHTML=
+    '<section class="ed-card" id="wid-card">'+
+      '<div class="ed-card-head"><div><h3>Короткий ответ и&nbsp;виджет в&nbsp;статье</h3><p class="ed-card-sub">Блок «Короткий ответ» в&nbsp;начале статьи и&nbsp;интерактивная вставка внутри материала</p></div></div>'+
+      '<label class="ed-f"><span>Короткий ответ (2–4&nbsp;строки, если пусто — блок скрыт)</span><textarea class="inp" id="ed-short" maxlength="600" rows="3" placeholder="Коротко и по делу: главный вывод статьи для тех, кто хочет ответ сразу."></textarea></label>'+
+      '<div class="ed-grid2">'+
+        '<label class="ed-f"><span>Встроенный виджет</span><select class="inp" id="ed-wid-type"><option value="">Без виджета</option><option value="demo_price">Интерактивное демо кабинета (изменение цены)</option><option value="calc_sofa">Интерактивный калькулятор стоимости дивана</option><option value="case_eslavia">Карточка проекта «Эславия»</option><option value="case_multiframe">Карточка проекта «StP MultiFRAME»</option></select></label>'+
+        '<label class="ed-f"><span>Заголовок виджета (необязательно)</span><input class="inp" id="ed-wid-title" maxlength="140" placeholder="Попробуйте поменять цену прямо здесь"></label>'+
+      '</div>'+
+    '</section>'+
+    '<section class="ed-card" id="cm-card">'+
+      '<div class="ed-card-head"><div><h3>Коммерческий блок статьи</h3><p class="ed-card-sub">Оффер, слот под цены и&nbsp;сроки, встроенная форма заявки и&nbsp;Telegram</p></div>'+
+      '<label class="ed-toggle"><input type="checkbox" id="cm-en"><span>Включить</span></label></div>'+
+      '<div id="cm-fields" hidden>'+
+        '<div class="ed-grid2">'+
+          '<label class="ed-f"><span>Заголовок оффера</span><input class="inp" id="cm-ot" maxlength="180" placeholder="Обсудим ваш сайт и соберём план запуска"></label>'+
+          '<label class="ed-f"><span>Заголовок формы</span><input class="inp" id="cm-ct" maxlength="160" placeholder="Оставить заявку на расчёт"></label>'+
+        '</div>'+
+        '<label class="ed-f"><span>Текст оффера</span><textarea class="inp" id="cm-ox" maxlength="500" rows="2" placeholder="Покажем живой кабинет под вашу нишу и назовём точную смету до старта"></textarea></label>'+
+        '<div class="ed-grid2">'+
+          '<label class="ed-f"><span>Вилка цен (если пусто — слот скрыт)</span><input class="inp" id="cm-pr" maxlength="120" placeholder="например, от 45 000 ₽"></label>'+
+          '<label class="ed-f"><span>Сроки запуска (если пусто — слот скрыт)</span><input class="inp" id="cm-tm" maxlength="120" placeholder="например, от 10 дней"></label>'+
+        '</div>'+
+        '<label class="ed-f"><span>Текст кнопки формы</span><input class="inp" id="cm-cb" maxlength="60" placeholder="Обсудить проект"></label>'+
+      '</div>'+
+    '</section>'+
+    '<section class="ed-card" id="dist-card">'+
+      '<div class="ed-card-head"><div><h3>Версии для площадок</h3><p class="ed-card-sub">Адаптированные тексты для&nbsp;vc.ru, Дзена (+ RSS /blog/dzen.xml), ВК и&nbsp;Telegram</p></div></div>'+
+      '<div class="dist-tabs" role="tablist">'+
+        '<button type="button" class="dist-tab on" data-dt="vc">vc.ru<span class="dot" id="dot-vc" hidden></span></button>'+
+        '<button type="button" class="dist-tab" data-dt="dzen">Дзен<span class="dot" id="dot-dzen" hidden></span></button>'+
+        '<button type="button" class="dist-tab" data-dt="vk">ВК<span class="dot" id="dot-vk" hidden></span></button>'+
+        '<button type="button" class="dist-tab" data-dt="tg">Telegram<span class="dot" id="dot-tg" hidden></span></button>'+
+      '</div>'+
+      '<div class="dist-pane on" data-dp="vc">'+
+        '<details class="dist-help"><summary>Как выложить на&nbsp;vc.ru (4&nbsp;шага)</summary><ol><li>Нажмите «Скопировать заголовок» и&nbsp;«Скопировать текст» (или&nbsp;«Скопировать всё»).</li><li>Откройте <a href="https://vc.ru/writing" target="_blank" rel="noopener">vc.ru → Написать ↗</a>.</li><li>Вставьте текст и&nbsp;добавьте 1–2&nbsp;скриншота из&nbsp;статьи.</li><li>После публикации вставьте ссылку обратно в&nbsp;поле «Ссылка на&nbsp;публикацию» и&nbsp;сохраните.</li></ol></details>'+
+        '<div class="dist-acts dist-acts-top"><button type="button" class="btn" data-copy="vc-title">Скопировать заголовок</button><button type="button" class="btn" data-copy="vc-body">Скопировать текст</button><button type="button" class="btn" data-copy="vc-all">Скопировать всё</button><a class="btn primary" href="https://vc.ru/writing" target="_blank" rel="noopener">Открыть vc.ru ↗</a></div>'+
+        '<label class="ed-f"><span>Заголовок для vc.ru</span><input class="inp" id="dv-t" maxlength="200" placeholder="Другой заголовок, не копия H1"></label>'+
+        '<label class="ed-f"><span>Текст для vc.ru</span><textarea class="inp" id="dv-b" rows="6" placeholder="Адаптированная версия для vc.ru"></textarea></label>'+
+        '<div class="ed-grid2"><label class="ed-f"><span>Ссылка на публикацию</span><input class="inp" id="dv-u" placeholder="https://vc.ru/..."></label><label class="ed-f"><span>Дата публикации</span><input class="inp" id="dv-d" placeholder="2026-12-25"></label></div>'+
+      '</div>'+
+      '<div class="dist-pane" data-dp="dzen">'+
+        '<details class="dist-help"><summary>Как выложить в&nbsp;Дзен (3&nbsp;шага)</summary><ol><li>Включите тумблер RSS ниже, чтобы статья попала в&nbsp;<code>/blog/dzen.xml</code> — если RSS уже подключён в&nbsp;Дзен Студии, статья подтянется сама.</li><li>Либо выложите вручную: скопируйте заголовок и&nbsp;текст, откройте <a href="https://dzen.ru/profile/editor/" target="_blank" rel="noopener">Дзен Студию ↗</a> и&nbsp;нажмите «Создать статью».</li><li>После выхода вставьте ссылку в&nbsp;поле «Ссылка на&nbsp;публикацию» и&nbsp;сохраните.</li></ol></details>'+
+        '<label class="ed-toggle" style="margin-bottom:14px"><input type="checkbox" id="dd-rss"><span>Включить в&nbsp;RSS-фид Дзена (/blog/dzen.xml)</span></label>'+
+        '<div class="dist-acts dist-acts-top"><button type="button" class="btn" data-copy="dzen-title">Скопировать заголовок</button><button type="button" class="btn" data-copy="dzen-body">Скопировать текст</button><button type="button" class="btn" data-copy="dzen-all">Скопировать всё</button><a class="btn primary" href="https://dzen.ru/profile/editor/" target="_blank" rel="noopener">Открыть Дзен Студию ↗</a><button type="button" class="btn quiet" data-copy="dzen-rss">Скопировать ссылку на&nbsp;RSS</button><a class="btn quiet" href="/blog/dzen.xml" target="_blank" rel="noopener">Открыть dzen.xml ↗</a></div>'+
+        '<label class="ed-f"><span>Заголовок для Дзена</span><input class="inp" id="dd-t" maxlength="200" placeholder="Заголовок для ленты Дзена"></label>'+
+        '<label class="ed-f"><span>Текст для Дзена</span><textarea class="inp" id="dd-b" rows="6" placeholder="Переписанный живой разбор для Дзена"></textarea></label>'+
+        '<div class="ed-grid2"><label class="ed-f"><span>Ссылка на публикацию</span><input class="inp" id="dd-u" placeholder="https://dzen.ru/..."></label><label class="ed-f"><span>Дата публикации</span><input class="inp" id="dd-d" placeholder="2026-12-25"></label></div>'+
+      '</div>'+
+      '<div class="dist-pane" data-dp="vk">'+
+        '<details class="dist-help"><summary>Как выложить во&nbsp;ВКонтакте (3&nbsp;шага)</summary><ol><li>Нажмите «Скопировать текст», чтобы забрать анонс в&nbsp;буфер.</li><li>Откройте <a href="https://vk.com/aktuality_ru" target="_blank" rel="noopener">группу ВК ↗</a> и&nbsp;создайте новую запись.</li><li>Прикрепите обложку статьи, опубликуйте пост и&nbsp;сохраните ссылку ниже.</li></ol></details>'+
+        '<div class="dist-acts dist-acts-top"><button type="button" class="btn" data-copy="vk">Скопировать текст</button><a class="btn primary" href="https://vk.com/aktuality_ru" target="_blank" rel="noopener">Открыть группу ВК ↗</a><button type="button" class="btn quiet" data-send="vk">Отправить в&nbsp;автопостинг ВК</button></div>'+
+        '<label class="ed-f"><span>Текст анонса для ВК</span><textarea class="inp" id="dk-b" rows="5" placeholder="Короткий анонс со ссылкой на aktuality.ru/blog/..."></textarea></label>'+
+        '<div class="ed-grid2"><label class="ed-f"><span>Ссылка на пост ВК</span><input class="inp" id="dk-u" placeholder="https://vk.com/..."></label><label class="ed-f"><span>Дата публикации</span><input class="inp" id="dk-d" placeholder="2026-12-19"></label></div>'+
+      '</div>'+
+      '<div class="dist-pane" data-dp="tg">'+
+        '<details class="dist-help"><summary>Как выложить в&nbsp;Telegram (3&nbsp;шага)</summary><ol><li>Нажмите «Скопировать текст» (или&nbsp;отправьте прямо в&nbsp;канал кнопкой ниже).</li><li>Откройте <a href="https://t.me/aktuality_ru" target="_blank" rel="noopener">канал @aktuality_ru ↗</a>.</li><li>Прикрепите обложку, опубликуйте пост и&nbsp;при желании сохраните ссылку.</li></ol></details>'+
+        '<div class="dist-acts dist-acts-top"><button type="button" class="btn" data-copy="tg">Скопировать текст</button><a class="btn" href="https://t.me/aktuality_ru" target="_blank" rel="noopener">Открыть канал @aktuality_ru ↗</a><button type="button" class="btn primary" data-send="tg">Отправить в&nbsp;@aktuality_ru</button></div>'+
+        '<label class="ed-f"><span>Текст анонса для Telegram</span><textarea class="inp" id="dt-b" rows="5" placeholder="Короткий анонс для @aktuality_ru"></textarea></label>'+
+        '<div class="ed-grid2"><label class="ed-f"><span>Ссылка на пост в Telegram</span><input class="inp" id="dt-u" placeholder="https://t.me/aktuality_ru/..."></label><label class="ed-f"><span>Дата публикации</span><input class="inp" id="dt-d" placeholder="2026-12-19"></label></div>'+
+      '</div>'+
+    '</section>';
+
+  var cmEn=$("#cm-en",ex),cmF=$("#cm-fields",ex);
+  cmEn.checked=!!CM.enabled;cmF.hidden=!CM.enabled;
+  $("#cm-ot",ex).value=CM.offer_title||"";$("#cm-ox",ex).value=CM.offer_text||"";
+  $("#cm-pr",ex).value=CM.price_range||"";$("#cm-tm",ex).value=CM.timeline||"";
+  $("#cm-ct",ex).value=CM.cta_title||"";$("#cm-cb",ex).value=CM.cta_button||"";
+  cmEn.onchange=function(){cmF.hidden=!cmEn.checked;changed();};
+
+  $("#dv-t",ex).value=DS.vc.title||"";$("#dv-b",ex).value=DS.vc.body||"";$("#dv-u",ex).value=DS.vc.published_url||"";$("#dv-d",ex).value=DS.vc.published_at||"";
+  $("#dd-rss",ex).checked=!!DS.dzen.in_rss;$("#dd-t",ex).value=DS.dzen.title||"";$("#dd-b",ex).value=DS.dzen.body||"";$("#dd-u",ex).value=DS.dzen.published_url||"";$("#dd-d",ex).value=DS.dzen.published_at||"";
+  $("#dk-b",ex).value=DS.vk.text||"";$("#dk-u",ex).value=DS.vk.published_url||"";$("#dk-d",ex).value=DS.vk.published_at||"";
+  $("#dt-b",ex).value=DS.tg.text||"";$("#dt-u",ex).value=DS.tg.published_url||"";$("#dt-d",ex).value=DS.tg.published_at||"";
+
+  function updateDots(){
+    $("#dot-vc",ex).hidden=!($("#dv-t",ex).value.trim()||$("#dv-b",ex).value.trim());
+    $("#dot-dzen",ex).hidden=!($("#dd-t",ex).value.trim()||$("#dd-b",ex).value.trim());
+    $("#dot-vk",ex).hidden=!$("#dk-b",ex).value.trim();
+    $("#dot-tg",ex).hidden=!$("#dt-b",ex).value.trim();
+  }
+  updateDots();
+  $$("input,textarea",ex).forEach(function(inp){inp.addEventListener("input",function(){updateDots();changed();});});
+  $("#dd-rss",ex).onchange=function(){changed();};
+
+  $$(".dist-tab",ex).forEach(function(tb){tb.onclick=function(){
+    var k=tb.dataset.dt;
+    $$(".dist-tab",ex).forEach(function(x){x.classList.toggle("on",x.dataset.dt===k);});
+    $$(".dist-pane",ex).forEach(function(x){x.classList.toggle("on",x.dataset.dp===k);});
+  };});
+
+  function copyReliable(txt,btn){
+    function ok(){
+      if(btn){var prev=btn.dataset.prev||btn.textContent;btn.dataset.prev=prev;btn.textContent="Скопировано ✓";btn.classList.add("copied");clearTimeout(btn._ct);btn._ct=setTimeout(function(){btn.textContent=prev;btn.classList.remove("copied");},1800);}
+      toast("Скопировано в буфер обмена");
+    }
+    function fb(){
+      try{var ta=document.createElement("textarea");ta.value=txt;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);var r=document.execCommand("copy");document.body.removeChild(ta);if(r){ok();return;}}catch(e){}
+      toast("Не удалось скопировать",true);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,fb);}else fb();
+  }
+  $$("[data-copy]",ex).forEach(function(btn){btn.onclick=function(){
+    var k=btn.dataset.copy,txt="";
+    if(k==="vc-title")txt=$("#dv-t",ex).value.trim();
+    else if(k==="vc-body")txt=$("#dv-b",ex).value.trim();
+    else if(k==="vc-all"||k==="vc")txt=($("#dv-t",ex).value.trim()?$("#dv-t",ex).value.trim()+"\n\n":"")+$("#dv-b",ex).value.trim();
+    else if(k==="dzen-title")txt=$("#dd-t",ex).value.trim();
+    else if(k==="dzen-body")txt=$("#dd-b",ex).value.trim();
+    else if(k==="dzen-all"||k==="dzen")txt=($("#dd-t",ex).value.trim()?$("#dd-t",ex).value.trim()+"\n\n":"")+$("#dd-b",ex).value.trim();
+    else if(k==="dzen-rss")txt="https://aktuality.ru/blog/dzen.xml";
+    else if(k==="vk")txt=$("#dk-b",ex).value.trim();
+    else if(k==="tg")txt=$("#dt-b",ex).value.trim();
+    if(!txt){toast("Поле пустое — нечего копировать",true);return;}
+    copyReliable(txt,btn);
+  };});
+  function scrollToDist(){
+    var dc=$("#dist-card",ex);if(!dc)return;
+    var firstFilled=["vc","dzen","vk","tg"].filter(function(k){return !$("#dot-"+k,ex).hidden;})[0];
+    if(firstFilled){var tb=$('.dist-tab[data-dt="'+firstFilled+'"]',ex);if(tb)tb.click();}
+    dc.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  var goDistBtn=$("#go-dist");if(goDistBtn)goDistBtn.onclick=scrollToDist;
+  if(opts.scrollDist)setTimeout(scrollToDist,120);
+
+  $$("[data-send]",ex).forEach(function(btn){btn.onclick=function(){
+    var net=btn.dataset.send;
+    (dirty?save():Promise.resolve()).then(function(){return api("POST","/articles/"+A.id+"/social/"+net,{});}).then(function(r){
+      toast(r.message||(r.ok?"Отправлено":"Не удалось отправить"),!r.ok);
+    }).catch(function(e){toast(e.message,true);});
+  };});
+
+  var edShort=$("#ed-short",ex),edWidType=$("#ed-wid-type",ex),edWidTitle=$("#ed-wid-title",ex);
+  edShort.value=A.short_answer||"";
+  edWidType.value=WID.type||"";
+  edWidTitle.value=WID.title||"";
+  [edShort,edWidType,edWidTitle].forEach(function(el){el.oninput=changed;el.onchange=changed;});
+  function collectShortAnswer(){return edShort?edShort.value.trim():"";}
+  function collectWidget(){return {type:edWidType?edWidType.value:"",title:edWidTitle?edWidTitle.value.trim():""};}
+
+  function collectCommercial(){
+    return {enabled:cmEn.checked,offer_title:$("#cm-ot",ex).value,offer_text:$("#cm-ox",ex).value,price_range:$("#cm-pr",ex).value,timeline:$("#cm-tm",ex).value,reviews:CM.reviews||[],cta_title:$("#cm-ct",ex).value,cta_button:$("#cm-cb",ex).value};
+  }
+  function collectDistributions(){
+    return {
+      vc:{title:$("#dv-t",ex).value,body:$("#dv-b",ex).value,published_url:$("#dv-u",ex).value,published_at:$("#dv-d",ex).value},
+      dzen:{title:$("#dd-t",ex).value,body:$("#dd-b",ex).value,in_rss:$("#dd-rss",ex).checked,published_url:$("#dd-u",ex).value,published_at:$("#dd-d",ex).value},
+      vk:{text:$("#dk-b",ex).value,published_url:$("#dk-u",ex).value,published_at:$("#dk-d",ex).value},
+      tg:{text:$("#dt-b",ex).value,published_url:$("#dt-u",ex).value,published_at:$("#dt-d",ex).value}
+    };
+  }
+
   state();
   if(!A.title)tt.focus();
 }
@@ -531,36 +710,115 @@ function chart(series){if(!series.length)return "";var W=1000,H=220,pad=28,max=M
   var lab=[0,Math.floor(n/2),n-1].map(function(i){var d=new Date(series[i].date.slice(0,10)+"T12:00:00");return '<text class="ax" text-anchor="middle" x="'+(pad+i*bw+bw/2)+'" y="'+(H-6)+'">'+d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3)+'</text>';}).join("");
   return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Визиты по дням">'+ticks+out+lab+'</svg>';}
 var BK="source";
+function pct(v){return v===null||v===undefined?"—":String(v).replace(".",",")+"%";}
 function bkCell(v,status){if(status==="error")return '<span class="bk-err">ошибка</span>';return v===null||v===undefined?'<span class="bk-na">нет данных</span>':num(v);}
-function breakdown(b){if(!b||!b.slices)return "";var s=b.slices.filter(function(x){return x.key===BK;})[0]||b.slices[0];
-  var head='<style>.bk-wrap{overflow-x:auto}.bk-t{width:100%;border-collapse:collapse;font-size:14px}.bk-t th,.bk-t td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(0,0,0,.08);white-space:nowrap}.bk-t th:first-child,.bk-t td:first-child{text-align:left}.bk-na{opacity:.55}.bk-err{color:#c0392b}.bk-nolabel td:first-child{opacity:.7}.bk-seg{margin:0 0 12px}.bk-hint{font-size:13px;opacity:.7}<\/style><div class="panel bk" id="bk"><h3>Источники и&nbsp;события</h3><div class="seg bk-seg">'+b.slices.map(function(x){return '<button data-bk="'+x.key+'"'+(x.key===s.key?' class="on"':'')+'>'+h(x.title)+'</button>';}).join("")+'</div>';
+function renderFunnel(fn){
+  if(!fn||!fn.steps||!fn.steps.length)return "";
+  var sm=fn.summary||{};
+  var meta="Конверсия в&nbsp;заявку: <b>"+pct(sm.lead_conversion)+"</b>"+(sm.form_completion!=null?" · завершают форму: <b>"+pct(sm.form_completion)+"</b>":"");
+  return '<div class="fn-card"><div class="fn-head"><h3>Воронка сайта</h3><div class="fn-meta">'+meta+'</div></div><div class="fn-steps">'+
+    fn.steps.map(function(st,i){
+      var w=st.rate_total!=null?Math.max(st.visits?4:0,Math.min(100,st.rate_total)):0;
+      var last=i===fn.steps.length-1;
+      return '<div class="fn-step'+(last?' is-last':'')+'">'+
+        '<div class="fn-step-n">Шаг '+(i+1)+'</div>'+
+        '<div class="fn-step-v">'+num(st.visits)+'</div>'+
+        '<div class="fn-step-l">'+nb(st.label)+'</div>'+
+        '<div class="fn-step-bar"><i style="width:'+w.toFixed(1)+'%"></i></div>'+
+        '<div class="fn-step-r"><span>от&nbsp;визитов <b>'+pct(st.rate_total)+'</b></span>'+(st.rate_prev!=null?'<span>шаг '+pct(st.rate_prev)+'</span>':'')+'</div>'+
+      '</div>';
+    }).join("")+'</div></div>';
+}
+var EV_GROUPS=[["leads","Заявки и форма"],["contacts","Контакты и КП"],["engagement","Демо и блог"],["scroll","Глубина прокрутки"]];
+function renderEventsAcc(allGoals){
+  if(!allGoals||!allGoals.length)return "";
+  var totalReaches=allGoals.reduce(function(a,g){return a+(g.reaches||0);},0);
+  var rows="";
+  EV_GROUPS.forEach(function(gr){
+    var items=allGoals.filter(function(g){return g.group===gr[0];});
+    if(!items.length)return;
+    rows+='<tr><td colspan="4" class="ev-grp">'+nb(gr[1])+'</td></tr>';
+    items.forEach(function(g){
+      rows+='<tr><td>'+nb(g.name)+'</td><td>'+bkCell(g.visits)+'</td><td>'+bkCell(g.reaches)+'</td><td>'+pct(g.conversion)+'</td></tr>';
+    });
+  });
+  return '<details class="an-acc"><summary><span class="an-acc-t">Все цели и&nbsp;события ('+allGoals.length+')</span><span class="an-acc-m"><span>'+num(totalReaches)+' достижений</span><span class="an-acc-ch">▾</span></span></summary>'+
+    '<div class="an-acc-body"><div class="bk-wrap"><table class="bk-t"><thead><tr><th>Цель</th><th>Визиты</th><th>Достижения</th><th>Конверсия</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></details>';
+}
+function renderScrollFormAcc(scroll,form){
+  var s50=(scroll||[]).filter(function(x){return x.percent===50;})[0];
+  var errs=form&&form.lead_error?form.lead_error.reaches:0;
+  var summaryText="50% прокрутки: "+pct(s50?s50.rate:null)+" · ошибок формы: "+num(errs);
+  var scrollHtml=(scroll&&scroll.length)?'<div class="bars">'+scroll.map(function(x){
+    var w=x.rate!=null?Math.min(100,x.rate):0;
+    return '<div class="b" style="--w:'+w.toFixed(1)+'%"><span>Доскроллили '+h(x.label)+'</span><span>'+num(x.visits||0)+' ('+pct(x.rate)+')</span><i></i></div>';
+  }).join("")+'</div>':'<p class="load" style="padding:0">Данных по&nbsp;прокрутке пока нет</p>';
+  var ls=form&&form.lead_start?form.lead_start:{visits:0,reaches:0};
+  var fs=form&&form.form_submit?form.form_submit:{visits:0,reaches:0};
+  var le=form&&form.lead_error?form.lead_error:{visits:0,reaches:0};
+  var formHtml='<div class="fm-grid">'+
+    '<div class="fm-box"><div class="v">'+num(ls.visits)+'</div><div class="l">Начали форму<br>('+num(ls.reaches)+' событий)</div></div>'+
+    '<div class="fm-box'+(fs.visits?' is-ok':'')+'"><div class="v">'+num(fs.visits)+'</div><div class="l">Отправили заявку<br>('+num(fs.reaches)+' событий)</div></div>'+
+    '<div class="fm-box'+(le.reaches?' is-err':'')+'"><div class="v">'+num(le.reaches)+'</div><div class="l">Ошибки отправки<br>('+num(le.visits)+' визитов)</div></div>'+
+  '</div><div class="fm-rates">'+
+    '<span>Начали → отправили: <b>'+pct(form?form.start_to_submit_rate:null)+'</b></span>'+
+    '<span>Доля ошибок: <b>'+pct(form?form.error_rate:null)+'</b></span>'+
+  '</div>';
+  return '<details class="an-acc"><summary><span class="an-acc-t">Глубина прокрутки и&nbsp;ошибки формы</span><span class="an-acc-m"><span>'+summaryText+'</span><span class="an-acc-ch">▾</span></span></summary>'+
+    '<div class="an-acc-body"><div class="an-split"><div class="an-sub"><h4>Глубина прокрутки</h4>'+scrollHtml+'</div><div class="an-sub"><h4>Форма заявки</h4>'+formHtml+'</div></div></div></details>';
+}
+function breakdownInner(b){if(!b||!b.slices)return "";var s=b.slices.filter(function(x){return x.key===BK;})[0]||b.slices[0];
+  var head='<div id="bk"><div class="seg bk-seg">'+b.slices.map(function(x){return '<button data-bk="'+x.key+'"'+(x.key===s.key?' class="on"':'')+'>'+h(x.title)+'</button>';}).join("")+'</div>';
   if(s.status==="error")return head+'<div class="note">Ошибка интеграции с&nbsp;Метрикой: '+h(s.error||"")+'</div></div>';
-  if(s.status==="empty")return head+'<div class="note">0 визитов за&nbsp;период.</div></div>';
+  if(s.status==="empty")return head+'<div class="note">За&nbsp;этот период визитов нет.</div></div>';
   var miss=b.goals.filter(function(g){return !g.ready;}).map(function(g){return g.key;});
-  return head+'<div class="bk-wrap"><table class="bk-t"><thead><tr><th>'+h(s.title)+'</th><th>Визиты</th><th>Отказы</th><th>Открыли демо</th><th>Правки в&nbsp;демо</th><th>Заявки</th><th>Конверсия</th></tr></thead><tbody>'+
-    s.rows.map(function(r){return '<tr'+(r.empty?' class="bk-nolabel"':'')+'><td>'+h(r.name)+'</td><td>'+num(r.visits)+'</td><td>'+Math.round(r.bounce)+'%</td><td>'+bkCell(r.demo_open)+'</td><td>'+bkCell(r.demo_change)+'</td><td>'+bkCell(r.leads)+'</td><td>'+(r.conversion===null||r.conversion===undefined?'—':r.conversion+'%')+'</td></tr>';}).join("")+
-    '</tbody></table></div>'+(miss.length?'<p class="bk-hint">«Нет данных» — цель ещё не создана в&nbsp;Метрике: '+h(miss.join(", "))+'.</p>':'')+'</div>';}
-function bindBreakdown(b){var el=$("#bk");if(!el)return;el.onclick=function(e){var k=e.target.dataset&&e.target.dataset.bk;if(k){BK=k;el.outerHTML=breakdown(b);bindBreakdown(b);}};}
+  return head+'<div class="bk-wrap"><table class="bk-t"><thead><tr><th>'+h(s.title)+'</th><th>Визиты</th><th>Отказы</th><th>Открыли демо</th><th>Правки в&nbsp;демо</th><th>Начали форму</th><th>Заявки</th><th>Конверсия</th></tr></thead><tbody>'+
+    s.rows.map(function(r){var nm=s.key==="source"?tr(SRC,r.name):(s.key==="device"?tr(DEV,r.name):r.name);return '<tr'+(r.empty?' class="bk-nolabel"':'')+'><td>'+h(nm)+'</td><td>'+num(r.visits)+'</td><td>'+Math.round(r.bounce)+'%</td><td>'+bkCell(r.demo_open)+'</td><td>'+bkCell(r.demo_change)+'</td><td>'+bkCell(r.lead_start)+'</td><td>'+bkCell(r.leads)+'</td><td>'+pct(r.conversion)+'</td></tr>';}).join("")+
+    '</tbody></table></div>'+(miss.length?'<p class="bk-hint">«Нет данных» — цель ещё не&nbsp;создана в&nbsp;Метрике: '+h(miss.join(", "))+'.</p>':'')+'</div>';}
+function renderBreakdownAcc(d){
+  var topSrc=(d.sources&&d.sources[0])?tr(SRC,d.sources[0].name):"";
+  var topDev=(d.devices&&d.devices[0])?tr(DEV,d.devices[0].name):"";
+  var meta=[topSrc,topDev].filter(Boolean).join(" · ");
+  var panels='<div class="grid2 an-sub-grid"><div class="panel"><h3>Откуда приходят</h3>'+bars(d.sources||[],SRC)+'</div><div class="panel"><h3>Устройства</h3>'+bars(d.devices||[],DEV)+'</div><div class="panel"><h3>География (города)</h3>'+bars(d.geo||[])+'</div><div class="panel"><h3>Браузеры</h3>'+bars(d.browsers||[])+'</div><div class="panel"><h3>Популярные страницы</h3>'+bars((d.pages||[]).map(function(x){return {name:x.name==="/"?"Главная":x.name,value:x.value};}))+'</div></div>';
+  return '<details class="an-acc"><summary><span class="an-acc-t">Срезы: источники, UTM, страницы входа, устройства, география и&nbsp;браузеры</span><span class="an-acc-m"><span>'+h(meta)+'</span><span class="an-acc-ch">▾</span></span></summary>'+
+    '<div class="an-acc-body">'+breakdownInner(d.breakdown)+panels+'</div></details>';
+}
+function bindBreakdown(b){var el=$("#bk");if(!el)return;el.onclick=function(e){var k=e.target.dataset&&e.target.dataset.bk;if(k){BK=k;el.outerHTML=breakdownInner(b);bindBreakdown(b);}};}
+var customD1="",customD2="";
+function anQuery(){return (customD1&&customD2)?("date1="+encodeURIComponent(customD1)+"&date2="+encodeURIComponent(customD2)):("days="+period);}
 function viewAnalytics(){
   document.title="Аналитика — кабинет Актуалити";
   var pg=shell("an");
 
-  pg.innerHTML='<div class="ph"><div><h1>Аналитика</h1><p id="per">Данные Яндекс Метрики</p></div><div class="seg" id="seg"><button data-d="7">7 дней</button><button data-d="30">30 дней</button><button data-d="90">90 дней</button></div></div><div id="site"><p class="load">Загружаем цифры…</p></div><h2 class="sec">Статьи</h2><div id="arts"><p class="load">Загружаем…</p></div>';
-  $$("#seg button").forEach(function(b){b.classList.toggle("on",+b.dataset.d===period);});
-  $("#seg").onclick=function(e){if(e.target.dataset.d){period=+e.target.dataset.d;viewAnalytics();}};
-  api("GET","/analytics/site?days="+period).then(function(d){var c=d.current,p=d.previous;COMPARE=d.period.compare!==false;
-    $("#per").innerHTML="Яндекс Метрика, "+fmtD(d.period.from)+" — "+fmtD(d.period.to)+(d.period.includes_today?" · сегодня неполный день":"");
-    if(!c.visits){$("#site").innerHTML='<div class="note">За эти дни визитов нет. Как только на&nbsp;сайт начнут заходить, цифры появятся здесь.</div>';return;}
-    $("#site").innerHTML='<div class="kpis"><div class="kpi"><div class="l">Визиты</div><div class="v">'+num(c.visits)+'</div><div class="d">'+delta(c.visits,p.visits)+'</div></div>'+
+  pg.innerHTML='<div class="ph"><div><h1>Аналитика</h1><p id="per">Данные Яндекс Метрики</p></div><div class="an-controls"><div class="seg" id="seg"><button data-d="7">7 дней</button><button data-d="30">30 дней</button><button data-d="90">90 дней</button></div><form class="an-range" id="an-range"><input type="date" id="an-d1" aria-label="Дата начала"><span class="an-dash">—</span><input type="date" id="an-d2" aria-label="Дата конца"><button type="submit" class="btn">Показать</button></form></div></div><div id="site"><p class="load">Загружаем цифры…</p></div><h2 class="sec">Статьи</h2><div id="arts"><p class="load">Загружаем…</p></div>';
+  var isCustom=!!(customD1&&customD2);
+  $$("#seg button").forEach(function(b){b.classList.toggle("on",!isCustom&&+b.dataset.d===period);});
+  $("#an-d1").value=customD1;
+  $("#an-d2").value=customD2;
+  $("#seg").onclick=function(e){if(e.target.dataset.d){customD1="";customD2="";period=+e.target.dataset.d;viewAnalytics();}};
+  $("#an-range").onsubmit=function(e){e.preventDefault();var d1=$("#an-d1").value,d2=$("#an-d2").value;if(!d1||!d2){toast("Выберите обе даты",true);return;}customD1=d1;customD2=d2;viewAnalytics();};
+  var qs=anQuery();
+  api("GET","/analytics/site?"+qs).then(function(d){var c=d.current,p=d.previous;COMPARE=d.period.compare!==false;
+    $("#per").innerHTML="Яндекс Метрика, "+fmtD(d.period.from)+" — "+fmtD(d.period.to)+(d.period.includes_today?" · сегодня неполный день":"");if(!$("#an-d1").value)$("#an-d1").value=d.period.from;if(!$("#an-d2").value)$("#an-d2").value=d.period.to;
+    if(!c.visits){$("#site").innerHTML='<div class="note">За&nbsp;эти дни визитов нет. Как только на&nbsp;сайт начнут заходить, цифры появятся здесь.</div>';return;}
+    var leads=d.form&&d.form.form_submit?d.form.form_submit.visits:(c["goal733482734"]||0);
+    var leadConv=d.funnel&&d.funnel.summary?d.funnel.summary.lead_conversion:null;
+    var depthStr=c.depth?String(Number(c.depth).toFixed(1)).replace(".",",")+" стр. за&nbsp;визит":"";
+    $("#site").innerHTML='<div class="kpis">'+
+      '<div class="kpi"><div class="l">Визиты</div><div class="v">'+num(c.visits)+'</div><div class="d">'+delta(c.visits,p.visits)+'</div></div>'+
       '<div class="kpi"><div class="l">Посетители</div><div class="v">'+num(c.users)+'</div><div class="d">'+delta(c.users,p.users)+'</div></div>'+
-      '<div class="kpi"><div class="l">Просмотры страниц</div><div class="v">'+num(c.pageviews)+'</div><div class="d">'+delta(c.pageviews,p.pageviews)+'</div></div>'+
       '<div class="kpi"><div class="l">Отказы</div><div class="v">'+Math.round(c.bounce)+'%</div><div class="d">'+delta(c.bounce,p.bounce,true)+'</div></div>'+
-      '<div class="kpi"><div class="l">Время на сайте</div><div class="v">'+dur(c.duration)+'</div><div class="d">'+delta(c.duration,p.duration)+'</div></div></div>'+
-      '<div class="goals">'+d.goals.map(function(g){var v=c["goal"+g.id]||0;return '<div class="goal"><div class="v">'+num(v)+'</div><div class="l">'+h(g.name)+(COMPARE?' · '+delta(v,p["goal"+g.id]||0):'')+'</div></div>';}).join("")+'</div>'+
-      '<div class="chart"><h3>Визиты по&nbsp;дням</h3>'+chart(d.series)+'</div>'+
-      '<div class="grid2"><div class="panel"><h3>Откуда приходят</h3>'+bars(d.sources,SRC)+'</div><div class="panel"><h3>Устройства</h3>'+bars(d.devices,DEV)+'</div><div class="panel"><h3>Популярные страницы</h3>'+bars(d.pages.map(function(x){return {name:x.name==="/"?"Главная":x.name,value:x.value};}))+'</div></div>'+breakdown(d.breakdown);bindBreakdown(d.breakdown);
-  }).catch(function(e){$("#site").innerHTML='<div class="note">'+(e.code==="no_metrika"?"Метрика пока не подключена к кабинету. Как только доступ появится, здесь будут цифры сайта.":h(e.message))+'</div>';});
-  api("GET","/analytics/articles?days="+period).then(function(d){var box=$("#arts");
+      '<div class="kpi"><div class="l">Время и&nbsp;глубина</div><div class="v">'+dur(c.duration)+'</div><div class="d">'+(depthStr||(delta(c.duration,p.duration)))+'</div></div>'+
+      '<div class="kpi kpi-lead"><div class="l">Заявки</div><div class="v">'+num(leads)+'</div><div class="d">конверсия <b>'+pct(leadConv)+'</b></div></div>'+
+    '</div>'+
+    renderFunnel(d.funnel)+
+    '<div class="chart"><h3>Визиты по&nbsp;дням</h3>'+chart(d.series)+'</div>'+
+    renderEventsAcc(d.all_goals)+
+    renderScrollFormAcc(d.scroll,d.form)+
+    renderBreakdownAcc(d);
+    bindBreakdown(d.breakdown);
+  }).catch(function(e){$("#site").innerHTML='<div class="note">'+(e.code==="no_metrika"?"Метрика пока не&nbsp;подключена к&nbsp;кабинету. Как только доступ появится, здесь будут цифры сайта.":h(e.message))+'</div>';});
+  api("GET","/analytics/articles?"+qs).then(function(d){var box=$("#arts");
     if(!d.articles.length){box.innerHTML='<div class="note">Опубликованных статей пока нет. После публикации здесь появятся просмотры, время чтения и&nbsp;источники по&nbsp;каждой статье.</div>';return;}
     box.innerHTML='<div class="tbl"><table class="at"><thead><tr><th>Статья</th><th>Просмотры</th><th>Читатели</th><th>Дочитали</th><th>Время визита</th><th>Откуда пришли</th></tr></thead><tbody>'+d.articles.map(function(a){var s=d.stats[a.slug]||{views:0,users:0,reads:0,duration:0,sources:[]};
       var rd=s.read_rate!=null?Math.round(s.read_rate)+"%":(s.entries?Math.min(100,Math.round(s.reads/s.entries*100))+"%":(s.users?Math.min(100,Math.round((s.read_users||s.reads)/s.users*100))+"%":"—"));
@@ -630,6 +888,6 @@ function viewBrief(slug){
   }).catch(function(e){pg.innerHTML='<div class="note">'+h(e.message)+'</div>';});
 }
 
-window.AKT={api:api,shell:shell,el:el,$:$,$$:$$,h:h,toast:toast,confirmBox:confirmBox};
+window.AKT={api:api,shell:shell,el:el,$:$,$$:$$,h:h,nb:nb,date:date,time:time,toast:toast,confirmBox:confirmBox};
 route();
 })();

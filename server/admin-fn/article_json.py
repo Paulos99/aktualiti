@@ -326,6 +326,10 @@ def to_internal(doc, imgs):
                                   "url": (b.get("url") or "/#order").strip()})
         elif t == "hr":
             art["blocks"].append({"type": "hr"})
+    if "commercial" in doc:
+        art["commercial"] = content.clean_commercial(doc.get("commercial"))
+    if "distributions" in doc:
+        art["distributions"] = content.clean_distributions(doc.get("distributions"))
     return art
 
 
@@ -377,4 +381,8 @@ def from_internal(art):
         elif t == "hr":
             body.append({"type": "hr"})
     doc["body"] = body
+    if art.get("commercial"):
+        doc["commercial"] = art["commercial"]
+    if art.get("distributions"):
+        doc["distributions"] = art["distributions"]
     return doc

@@ -505,7 +505,7 @@ export function buildText(d, page) {
   const contactLine = d.contact_type === "telegram"
     ? "Telegram: " + d.contact + " (https://t.me/" + d.contact.slice(1) + ")"
     : "Телефон: " + (d.contact || d.phone);
-  const lines = ["#заявка_сайт", "Новая заявка с aktuality.ru", "", "Имя: " + (d.name || "не указано"), contactLine, "Сфера: " + (d.sphere || "не указана")];
+  const lines = ["Новая заявка с aktuality.ru", "", "Имя: " + (d.name || "не указано"), contactLine, "Сфера: " + (d.sphere || "не указана")];
   const utm = UTM.filter((k) => d[k]);
   if (utm.length) {
     lines.push("", "UTM:");
@@ -521,7 +521,7 @@ async function sendTelegramLead(env, text) {
   try {
     const r = await fetch("https://api.telegram.org/bot" + env.TG_FORM_BOT_TOKEN + "/sendMessage", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: STARTUP_CHAT_ID, text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: CHAT_ID, message_thread_id: LEADS_THREAD_ID, text, disable_web_page_preview: true }),
     });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) {
@@ -609,11 +609,116 @@ async function handleLead(request, env) {
 
 
 
+// ---------- brief API proxy (only /public/briefs/* for VPN resilience) ----------
+const BRIEF_UPSTREAM = "https://d5d1betb4qraln5a5q1e.g3ab4gln.apigw.yandexcloud.net";
+const BRIEF_PATH_RE = /^\/brief-api(\/public\/briefs\/[a-z0-9-]{3,61}(?:\/(?:config|file))?)$/;
+
+function briefCorsHeaders(origin) {
+  const h = { "Vary": "Origin", "Cache-Control": "no-store" };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    h["Access-Control-Allow-Origin"] = origin;
+    h["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    h["Access-Control-Allow-Headers"] = "Content-Type, X-Akt";
+    h["Access-Control-Max-Age"] = "86400";
+  }
+  return h;
+}
+
+async function handleBriefProxy(request) {
+  const origin = request.headers.get("Origin") || "";
+  const cors = briefCorsHeaders(origin);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json(403, { error: "origin_not_allowed" }, cors);
+  const url = new URL(request.url);
+  const cleanPath = url.pathname.replace(/\/+$/, "");
+  const m = cleanPath.match(BRIEF_PATH_RE);
+  if (!m) return json(404, { error: "not_found" }, cors);
+  const upstreamPath = m[1];
+  const isConfig = upstreamPath.endsWith("/config");
+  const isFile = upstreamPath.endsWith("/file");
+  const method = request.method;
+  if ((isConfig && method !== "GET") || (isFile && method !== "POST") || (!isConfig && !isFile && method !== "GET" && method !== "POST")) {
+    return json(405, { error: "method_not_allowed" }, cors);
+  }
+  const headers = new Headers();
+  const ct = request.headers.get("Content-Type");
+  if (ct) headers.set("Content-Type", ct);
+  const xakt = request.headers.get("X-Akt");
+  if (xakt) headers.set("X-Akt", xakt);
+  if (origin) headers.set("Origin", origin);
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (ip) headers.set("X-Forwarded-For", ip);
+  try {
+    const r = await fetch(BRIEF_UPSTREAM + upstreamPath, {
+      method,
+      headers,
+      body: method === "POST" ? await request.arrayBuffer() : undefined,
+    });
+    const outHeaders = new Headers(cors);
+    outHeaders.set("Content-Type", r.headers.get("Content-Type") || "application/json; charset=utf-8");
+    return new Response(await r.arrayBuffer(), { status: r.status, headers: outHeaders });
+  } catch (e) {
+    return json(502, { error: "upstream_unavailable" }, cors);
+  }
+}
+
+// ---------- admin API proxy (кабинет через VPN) ----------
+function adminCorsHeaders(origin) {
+  const h = { "Vary": "Origin", "Cache-Control": "no-store" };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    h["Access-Control-Allow-Origin"] = origin;
+    h["Access-Control-Allow-Credentials"] = "true";
+    h["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
+    h["Access-Control-Allow-Headers"] = "Content-Type, X-Akt, Authorization";
+    h["Access-Control-Expose-Headers"] = "Content-Disposition";
+    h["Access-Control-Max-Age"] = "600";
+  }
+  return h;
+}
+
+async function handleAdminProxy(request) {
+  const origin = request.headers.get("Origin") || "";
+  const cors = adminCorsHeaders(origin);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json(403, { error: "origin_not_allowed" }, cors);
+  const url = new URL(request.url);
+  const upstreamPath = (url.pathname.replace(/^\/admin-api/, "") || "/") + url.search;
+  const headers = new Headers();
+  for (const k of ["Content-Type", "X-Akt", "Authorization", "Cookie", "Accept"]) {
+    const v = request.headers.get(k);
+    if (v) headers.set(k, v);
+  }
+  if (origin) headers.set("Origin", origin);
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (ip) headers.set("X-Forwarded-For", ip);
+  const method = request.method;
+  const hasBody = ["POST", "PUT", "DELETE", "PATCH"].includes(method);
+  try {
+    const r = await fetch(BRIEF_UPSTREAM + upstreamPath, {
+      method, headers, redirect: "manual",
+      body: hasBody ? await request.arrayBuffer() : undefined,
+    });
+    const out = new Headers(cors);
+    out.set("Content-Type", r.headers.get("Content-Type") || "application/json; charset=utf-8");
+    const cd = r.headers.get("Content-Disposition");
+    if (cd) out.set("Content-Disposition", cd);
+    const loc = r.headers.get("Location");
+    if (loc) out.set("Location", loc);
+    const cookies = typeof r.headers.getSetCookie === "function" ? r.headers.getSetCookie() : [];
+    for (const c of cookies) out.append("Set-Cookie", c);
+    return new Response(r.body, { status: r.status, headers: out });
+  } catch (e) {
+    return json(502, { error: "upstream_unavailable" }, cors);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname.replace(/\/+$/, "") || "/";
     if (path === "/tg") return handleTg(request, env, ctx);
     if (path === "/lead") return handleLead(request, env);
+    if (path.startsWith("/brief-api/")) return handleBriefProxy(request);
+    if (path.startsWith("/admin-api/") || path === "/admin-api") return handleAdminProxy(request);
     if (path === "/" || path === "/health") return json(200, { ok: true, service: "aktuality-bot" });
     return json(404, { ok: false, error: "not_found" });
   },

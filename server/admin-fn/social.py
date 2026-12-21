@@ -527,8 +527,11 @@ def draft_post(a):
     cover = (a.get("cover") or {}).get("src") if isinstance(a.get("cover"), dict) else a.get("cover")
     head_tg = "<b>" + esc(title) + "</b>"
     body = short(lead, max((TG_CAPTION if cover else TG_TEXT) - len(head_tg) - 4, 40))
-    tg = head_tg + ("\n\n" + esc(body) if body else "")
-    vk = title + ("\n\n" + short(lead, VK_TEXT - len(title) - 4) if lead else "")
+    dist = a.get("distributions") or {}
+    tg_custom = ((dist.get("tg") or {}).get("text") or "").strip()
+    vk_custom = ((dist.get("vk") or {}).get("text") or "").strip()
+    tg = esc(short(tg_custom, TG_CAPTION if cover else TG_TEXT)) if tg_custom else (head_tg + ("\n\n" + esc(body) if body else ""))
+    vk = short(vk_custom, VK_TEXT) if vk_custom else (title + ("\n\n" + short(lead, VK_TEXT - len(title) - 4) if lead else ""))
     return {"title": title, "cover": cover, "tg": tg, "vk": vk}
 
 

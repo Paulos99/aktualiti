@@ -179,3 +179,91 @@ def reading_minutes(art):
         elif b["type"] == "cta":
             words += len(plain(b["title"] + " " + b.get("text", "")).split())
     return max(1, round(words / 180))
+
+
+def _clean_url(u):
+    u = (u or "").strip()[:400]
+    return u if re.match(r"^https?://[^\s\"<>]+$", u) else ""
+
+
+def _clean_text_block(s, limit=30000):
+    return str(s or "").replace("\r\n", "\n").replace("\r", "\n").strip()[:limit]
+
+
+def clean_commercial(d):
+    if not isinstance(d, dict) or not d.get("enabled"):
+        return {
+            "enabled": False,
+            "offer_title": "",
+            "offer_text": "",
+            "price_range": "",
+            "timeline": "",
+            "reviews": [],
+            "cta_title": "",
+            "cta_button": "",
+        }
+    reviews = []
+    for r in (d.get("reviews") or [])[:6]:
+        if isinstance(r, dict):
+            txt = plain(r.get("text"))[:600]
+            if txt:
+                reviews.append({
+                    "author": plain(r.get("author"))[:120],
+                    "role": plain(r.get("role"))[:140],
+                    "text": txt,
+                })
+    return {
+        "enabled": True,
+        "offer_title": plain(d.get("offer_title"))[:180],
+        "offer_text": plain(d.get("offer_text"))[:500],
+        "price_range": plain(d.get("price_range"))[:120],
+        "timeline": plain(d.get("timeline"))[:120],
+        "reviews": reviews,
+        "cta_title": plain(d.get("cta_title"))[:160],
+        "cta_button": plain(d.get("cta_button"))[:60],
+    }
+
+
+def clean_distributions(d):
+    d = d if isinstance(d, dict) else {}
+    vc = d.get("vc") if isinstance(d.get("vc"), dict) else {}
+    dz = d.get("dzen") if isinstance(d.get("dzen"), dict) else {}
+    vk = d.get("vk") if isinstance(d.get("vk"), dict) else {}
+    tg = d.get("tg") if isinstance(d.get("tg"), dict) else {}
+    return {
+        "vc": {
+            "title": plain(vc.get("title"))[:200],
+            "body": _clean_text_block(vc.get("body"), 30000),
+            "published_url": _clean_url(vc.get("published_url")),
+            "published_at": plain(vc.get("published_at"))[:40],
+        },
+        "dzen": {
+            "title": plain(dz.get("title"))[:200],
+            "body": _clean_text_block(dz.get("body"), 30000),
+            "in_rss": bool(dz.get("in_rss")),
+            "published_url": _clean_url(dz.get("published_url")),
+            "published_at": plain(dz.get("published_at"))[:40],
+        },
+        "vk": {
+            "text": _clean_text_block(vk.get("text"), 4000),
+            "published_url": _clean_url(vk.get("published_url")),
+            "published_at": plain(vk.get("published_at"))[:40],
+        },
+        "tg": {
+            "text": _clean_text_block(tg.get("text"), 4000),
+            "published_url": _clean_url(tg.get("published_url")),
+            "published_at": plain(tg.get("published_at"))[:40],
+        },
+    }
+
+
+ALLOWED_WIDGETS = ("", "demo_price", "calc_sofa", "case_eslavia", "case_multiframe")
+
+
+def clean_widget(w):
+    if not isinstance(w, dict):
+        return {"type": ""}
+    wt = str(w.get("type") or "").strip()
+    if wt not in ALLOWED_WIDGETS:
+        wt = ""
+    return {"type": wt, "title": plain(w.get("title"))[:140]}
