@@ -495,3 +495,8 @@ footer .f-req{flex:1 0 100%;margin:6px 0 0;padding-top:16px;border-top:1px solid
  .mob-qnav a:hover,.mob-qnav a:active{background:rgba(240,97,81,.22);border-color:rgba(240,97,81,.55);color:#fff}
  .hero .mob-qnav+.copy .over{margin-top:12px}
 }
+
+.ct b,.ct b a{color:#fff}
+.ct-soc{display:flex;align-items:center;gap:12px;margin-top:20px}
+.ct-soc a{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:rgba(255,255,255,.16);transition:background .2s,transform .2s}
+.ct-soc a:hover{background:rgba(255,255,255,.28);transform:translateY(-1px)}
